@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\SortPlaylistItem;
 use App\Enums\TextScaleLevel;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
@@ -46,25 +47,9 @@ new class extends Component
         $this->devices = auth()->user()->devices()->with(['playlists.items.plugin'])->get();
     }
 
-    public function sortPlaylistItem(int $id, int $position): void
+    public function sortPlaylistItem(int $id, int $position, ?int $playlistId = null): void
     {
-        $item = PlaylistItem::query()->with('playlist.device')->findOrFail($id);
-        abort_unless(auth()->user()->devices->contains($item->playlist->device), 403);
-
-        $items = $item->playlist->items()->orderBy('order')->orderBy('id')->get();
-        $ids = $items->pluck('id')->all();
-        $currentIndex = array_search($id, $ids, true);
-
-        if ($currentIndex === false) {
-            return;
-        }
-
-        $ids = array_values(array_diff($ids, [$id]));
-        array_splice($ids, $position, 0, [$id]);
-
-        foreach ($ids as $index => $itemId) {
-            PlaylistItem::query()->whereKey($itemId)->update(['order' => $index]);
-        }
+        app(SortPlaylistItem::class)->handle($id, $position, auth()->user(), $playlistId);
 
         $this->devices = auth()->user()->devices()->with(['playlists.items.plugin'])->get();
     }
@@ -453,10 +438,8 @@ new class extends Component
                                     </flux:modal>
 
                                     <flux:card.body>
-                                        @if ($playlist->items->isEmpty())
-                                            <x-playlist-empty-callout />
-                                        @else
-                                            <table class="w-full" data-flux-table>
+                                        <table class="w-full" data-flux-table>
+                                            @if ($playlist->items->isNotEmpty())
                                                 <thead data-flux-columns>
                                                     <tr>
                                                         <th
@@ -487,133 +470,136 @@ new class extends Component
                                                         </th>
                                                     </tr>
                                                 </thead>
-                                                <tbody
-                                                    class="divide-y divide-zinc-800/10 dark:divide-white/20"
-                                                    data-flux-rows
-                                                    @if ($playlist->items->count() > 1) wire:sort="sortPlaylistItem" @endif
-                                                >
-                                                    @foreach ($playlist->items->sortBy('order') as $item)
-                                                        <tr
-                                                            data-flux-row
-                                                            wire:key="playlist-item-{{ $item->id }}"
-                                                            @if ($playlist->items->count() > 1) wire:sort:item="{{ $item->id }}" @endif
-                                                        >
-                                                            <td class="w-10 px-2 py-3 align-middle text-zinc-400 first:pl-0 dark:text-zinc-500">
-                                                                @if ($playlist->items->count() > 1)
-                                                                    <div
-                                                                        wire:sort:handle
-                                                                        class="flex cursor-grab touch-none justify-center active:cursor-grabbing"
-                                                                        title="Drag to reorder"
-                                                                    >
-                                                                        <flux:icon
-                                                                            name="bars-3"
-                                                                            variant="mini"
-                                                                            class="size-5"
-                                                                        />
-                                                                    </div>
-                                                                @endif
-                                                            </td>
-                                                            <td class="px-3 py-3 text-sm whitespace-nowrap text-zinc-500 last:pr-0 dark:text-zinc-300">
-                                                                <x-playlist-plugin-name :item="$item" />
-                                                            </td>
-                                                            <td class="px-3 py-3 text-sm whitespace-nowrap text-zinc-500 dark:text-zinc-300">
-                                                                <flux:switch
-                                                                    wire:click="togglePlaylistItemActive({{ $item->id }})"
-                                                                    :checked="$item->is_active"
+                                            @endif
+                                            <tbody
+                                                class="group/playlist divide-y divide-zinc-800/10 dark:divide-white/20"
+                                                data-flux-rows
+                                                wire:sort="sortPlaylistItem"
+                                                wire:sort:group="device-{{ $device->id }}"
+                                                wire:sort:group-id="{{ $playlist->id }}"
+                                                wire:sort:config="({ draggable: '[data-sort-item]' })"
+                                            >
+                                                @forelse ($playlist->items->sortBy('order') as $item)
+                                                    <tr
+                                                        data-flux-row
+                                                        data-sort-item
+                                                        wire:key="playlist-item-{{ $item->id }}"
+                                                        wire:sort:item="{{ $item->id }}"
+                                                    >
+                                                        <td class="w-10 px-2 py-3 align-middle text-zinc-400 first:pl-0 dark:text-zinc-500">
+                                                            <div
+                                                                wire:sort:handle
+                                                                class="flex cursor-grab touch-none justify-center active:cursor-grabbing"
+                                                                title="Drag to move"
+                                                            >
+                                                                <flux:icon
+                                                                    name="bars-3"
+                                                                    variant="mini"
+                                                                    class="size-5"
                                                                 />
-                                                            </td>
-                                                            <td class="px-3 py-3 text-sm whitespace-nowrap first:pl-0 last:pr-0">
-                                                                <div class="flex items-center justify-end gap-2">
-                                                                    @if ($item->isMashup() || $item->plugin?->plugin_type === 'recipe')
-                                                                        <flux:dropdown>
-                                                                            <flux:button
-                                                                                icon="ellipsis-horizontal"
-                                                                                variant="ghost"
-                                                                                size="xs"
-                                                                                aria-label="Item actions"
-                                                                            />
-                                                                            <flux:menu>
-                                                                                <flux:modal.trigger name="playlist-item-form">
-                                                                                    <flux:menu.item
-                                                                                        icon="mashup-2x2"
-                                                                                        wire:click="prepareEditPlaylistItem({{ $item->id }})"
-                                                                                    >
-                                                                                        Edit layout
-                                                                                    </flux:menu.item>
-                                                                                </flux:modal.trigger>
-                                                                                @if (! $item->isMashup())
-                                                                                    <flux:menu.item
-                                                                                        icon="x-mark"
-                                                                                        wire:click="clearPluginImageCache({{ $item->id }})"
-                                                                                    >
-                                                                                        Clear image
-                                                                                        cache</flux:menu.item>
-                                                                                @endif
-                                                                                <flux:menu.separator />
-                                                                                <flux:menu.submenu heading="Text scale">
-                                                                                    <flux:menu.radio.group>
-                                                                                        @foreach (TextScaleLevel::cases() as $textScaleLevel)
-                                                                                            <flux:menu.radio
-                                                                                                :checked="($item->text_scale_level ?? TextScaleLevel::REGULAR) === $textScaleLevel"
-                                                                                                wire:click="setPlaylistItemTextScale({{ $item->id }}, '{{ $textScaleLevel->value }}')"
-                                                                                            >
-                                                                                                {{ $textScaleLevel->label() }}
-                                                                                            </flux:menu.radio>
-                                                                                        @endforeach
-                                                                                    </flux:menu.radio.group>
-                                                                                </flux:menu.submenu>
-                                                                            </flux:menu>
-                                                                        </flux:dropdown>
-                                                                    @endif
-                                                                    <flux:modal.trigger name="delete-playlist-item-{{ $item->id }}">
+                                                            </div>
+                                                        </td>
+                                                        <td class="px-3 py-3 text-sm whitespace-nowrap text-zinc-500 last:pr-0 dark:text-zinc-300">
+                                                            <x-playlist-plugin-name :item="$item" />
+                                                        </td>
+                                                        <td class="px-3 py-3 text-sm whitespace-nowrap text-zinc-500 dark:text-zinc-300">
+                                                            <flux:switch
+                                                                wire:click="togglePlaylistItemActive({{ $item->id }})"
+                                                                :checked="$item->is_active"
+                                                            />
+                                                        </td>
+                                                        <td class="px-3 py-3 text-sm whitespace-nowrap first:pl-0 last:pr-0">
+                                                            <div class="flex items-center justify-end gap-2">
+                                                                @if ($item->isMashup() || $item->plugin?->plugin_type === 'recipe')
+                                                                    <flux:dropdown>
                                                                         <flux:button
-                                                                            icon="trash"
+                                                                            icon="ellipsis-horizontal"
                                                                             variant="ghost"
                                                                             size="xs"
+                                                                            aria-label="Item actions"
                                                                         />
-                                                                    </flux:modal.trigger>
+                                                                        <flux:menu>
+                                                                            <flux:modal.trigger name="playlist-item-form">
+                                                                                <flux:menu.item
+                                                                                    icon="mashup-2x2"
+                                                                                    wire:click="prepareEditPlaylistItem({{ $item->id }})"
+                                                                                >
+                                                                                    Edit layout
+                                                                                </flux:menu.item>
+                                                                            </flux:modal.trigger>
+                                                                            @if (! $item->isMashup())
+                                                                                <flux:menu.item
+                                                                                    icon="x-mark"
+                                                                                    wire:click="clearPluginImageCache({{ $item->id }})"
+                                                                                >
+                                                                                    Clear image cache</flux:menu.item>
+                                                                            @endif
+                                                                            <flux:menu.separator />
+                                                                            <flux:menu.submenu heading="Text scale">
+                                                                                <flux:menu.radio.group>
+                                                                                    @foreach (TextScaleLevel::cases() as $textScaleLevel)
+                                                                                        <flux:menu.radio
+                                                                                            :checked="($item->text_scale_level ?? TextScaleLevel::REGULAR) === $textScaleLevel"
+                                                                                            wire:click="setPlaylistItemTextScale({{ $item->id }}, '{{ $textScaleLevel->value }}')"
+                                                                                        >
+                                                                                            {{ $textScaleLevel->label() }}
+                                                                                        </flux:menu.radio>
+                                                                                    @endforeach
+                                                                                </flux:menu.radio.group>
+                                                                            </flux:menu.submenu>
+                                                                        </flux:menu>
+                                                                    </flux:dropdown>
+                                                                @endif
+                                                                <flux:modal.trigger name="delete-playlist-item-{{ $item->id }}">
+                                                                    <flux:button
+                                                                        icon="trash"
+                                                                        variant="ghost"
+                                                                        size="xs"
+                                                                    />
+                                                                </flux:modal.trigger>
+                                                            </div>
+
+                                                            <flux:modal
+                                                                name="delete-playlist-item-{{ $item->id }}"
+                                                                class="min-w-[22rem] space-y-6"
+                                                            >
+                                                                <div>
+                                                                    <flux:heading size="lg">
+                                                                        @if ($item->isMashup())
+                                                                            Delete {{ $item->getMashupName() }}?
+                                                                        @else
+                                                                            Delete {{ $item->plugin?->name ?? 'missing item' }}?
+                                                                        @endif
+                                                                    </flux:heading>
+                                                                    <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+                                                                        @if ($item->isMashup())
+                                                                            This will remove this mashup from the
+                                                                            playlist.
+                                                                        @else
+                                                                            This will remove this item from the
+                                                                            playlist.
+                                                                        @endif
+                                                                    </p>
                                                                 </div>
 
-                                                                <flux:modal
-                                                                    name="delete-playlist-item-{{ $item->id }}"
-                                                                    class="min-w-[22rem] space-y-6"
-                                                                >
-                                                                    <div>
-                                                                        <flux:heading size="lg">
-                                                                            @if ($item->isMashup())
-                                                                                Delete {{ $item->getMashupName() }}?
-                                                                            @else
-                                                                                Delete {{ $item->plugin?->name ?? 'missing item' }}?
-                                                                            @endif
-                                                                        </flux:heading>
-                                                                        <p class="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                                                                            @if ($item->isMashup())
-                                                                                This will remove this mashup from the
-                                                                                playlist.
-                                                                            @else
-                                                                                This will remove this item from the
-                                                                                playlist.
-                                                                            @endif
-                                                                        </p>
-                                                                    </div>
-
-                                                                    <div class="flex gap-2">
-                                                                        <flux:spacer />
-                                                                        <flux:modal.close>
-                                                                            <flux:button variant="ghost">Cancel</flux:button>
-                                                                        </flux:modal.close>
-                                                                        <flux:button
-                                                                            wire:click="deletePlaylistItem({{ $item->id }})"
-                                                                            variant="danger"
-                                                                        >Delete item</flux:button>
-                                                                    </div>
-                                                                </flux:modal>
-                                                            </td>
-                                                        </tr>
-                                                    @endforeach
-                                                </tbody>
-                                            </table>
-                                        @endif
+                                                                <div class="flex gap-2">
+                                                                    <flux:spacer />
+                                                                    <flux:modal.close>
+                                                                        <flux:button variant="ghost">Cancel</flux:button>
+                                                                    </flux:modal.close>
+                                                                    <flux:button
+                                                                        wire:click="deletePlaylistItem({{ $item->id }})"
+                                                                        variant="danger"
+                                                                    >Delete item</flux:button>
+                                                                </div>
+                                                            </flux:modal>
+                                                        </td>
+                                                    </tr>
+                                                @empty
+                                                    <x-playlist-empty-callout :playlist-id="$playlist->id" />
+                                                @endforelse
+                                            </tbody>
+                                        </table>
                                     </flux:card.body>
                                 </flux:card>
                             @endforeach

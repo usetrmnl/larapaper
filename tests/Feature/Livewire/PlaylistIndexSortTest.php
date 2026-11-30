@@ -28,6 +28,85 @@ test('sortPlaylistItem reorders playlist items by zero-based position', function
         ->and(PlaylistItem::query()->find($third->id)?->order)->toBe(2);
 });
 
+test('sortPlaylistItem reorders within a playlist when given that playlist id', function (): void {
+    $user = User::factory()->create();
+    $device = Device::factory()->create(['user_id' => $user->id]);
+    $playlist = Playlist::factory()->create(['device_id' => $device->id]);
+
+    $first = PlaylistItem::factory()->create(['playlist_id' => $playlist->id, 'order' => 0]);
+    $second = PlaylistItem::factory()->create(['playlist_id' => $playlist->id, 'order' => 1]);
+    $third = PlaylistItem::factory()->create(['playlist_id' => $playlist->id, 'order' => 2]);
+
+    $this->actingAs($user);
+
+    Livewire::test('playlists.index')
+        ->call('sortPlaylistItem', $third->id, 0, $playlist->id);
+
+    expect(PlaylistItem::query()->find($third->id)?->order)->toBe(0)
+        ->and(PlaylistItem::query()->find($first->id)?->order)->toBe(1)
+        ->and(PlaylistItem::query()->find($second->id)?->order)->toBe(2);
+});
+
+test('sortPlaylistItem moves an item to another playlist on the same device', function (): void {
+    $user = User::factory()->create();
+    $device = Device::factory()->create(['user_id' => $user->id]);
+    $source = Playlist::factory()->create(['device_id' => $device->id]);
+    $destination = Playlist::factory()->create(['device_id' => $device->id]);
+
+    $keep = PlaylistItem::factory()->create(['playlist_id' => $source->id, 'order' => 0]);
+    $moving = PlaylistItem::factory()->create(['playlist_id' => $source->id, 'order' => 1]);
+    $existing = PlaylistItem::factory()->create(['playlist_id' => $destination->id, 'order' => 0]);
+
+    $this->actingAs($user);
+
+    Livewire::test('playlists.index')
+        ->call('sortPlaylistItem', $moving->id, 0, $destination->id);
+
+    expect($moving->fresh()->playlist_id)->toBe($destination->id)
+        ->and($moving->fresh()->order)->toBe(0)
+        ->and($existing->fresh()->order)->toBe(1)
+        ->and($keep->fresh()->playlist_id)->toBe($source->id)
+        ->and($keep->fresh()->order)->toBe(0);
+});
+
+test('sortPlaylistItem moves an item onto an empty playlist', function (): void {
+    $user = User::factory()->create();
+    $device = Device::factory()->create(['user_id' => $user->id]);
+    $source = Playlist::factory()->create(['device_id' => $device->id]);
+    $destination = Playlist::factory()->create(['device_id' => $device->id]);
+
+    $remaining = PlaylistItem::factory()->create(['playlist_id' => $source->id, 'order' => 0]);
+    $moving = PlaylistItem::factory()->create(['playlist_id' => $source->id, 'order' => 1]);
+
+    $this->actingAs($user);
+
+    Livewire::test('playlists.index')
+        ->call('sortPlaylistItem', $moving->id, 0, $destination->id);
+
+    expect($moving->fresh()->playlist_id)->toBe($destination->id)
+        ->and($moving->fresh()->order)->toBe(0)
+        ->and($remaining->fresh()->order)->toBe(0)
+        ->and($destination->fresh()->items)->toHaveCount(1);
+});
+
+test('sortPlaylistItem rejects moving to a playlist on another device', function (): void {
+    $user = User::factory()->create();
+    $device = Device::factory()->create(['user_id' => $user->id]);
+    $otherDevice = Device::factory()->create(['user_id' => $user->id]);
+    $source = Playlist::factory()->create(['device_id' => $device->id]);
+    $destination = Playlist::factory()->create(['device_id' => $otherDevice->id]);
+
+    $item = PlaylistItem::factory()->create(['playlist_id' => $source->id, 'order' => 0]);
+
+    $this->actingAs($user);
+
+    Livewire::test('playlists.index')
+        ->call('sortPlaylistItem', $item->id, 0, $destination->id)
+        ->assertForbidden();
+
+    expect($item->fresh()->playlist_id)->toBe($source->id);
+});
+
 test('sortPlaylistItem does not reorder when user does not own the device', function (): void {
     $owner = User::factory()->create();
     $intruder = User::factory()->create();
@@ -39,10 +118,46 @@ test('sortPlaylistItem does not reorder when user does not own the device', func
 
     $this->actingAs($intruder);
 
-    Livewire::test('playlists.index')->call('sortPlaylistItem', $target->id, 0);
+    Livewire::test('playlists.index')
+        ->call('sortPlaylistItem', $target->id, 0)
+        ->assertForbidden();
 
     expect(PlaylistItem::query()->find($target->id)?->order)->toBe(1)
         ->and(PlaylistItem::query()->find($first->id)?->order)->toBe(0);
+});
+
+test('sortPlaylistItem rejects moving to another users playlist', function (): void {
+    $owner = User::factory()->create();
+    $other = User::factory()->create();
+    $ownerDevice = Device::factory()->create(['user_id' => $owner->id]);
+    $otherDevice = Device::factory()->create(['user_id' => $other->id]);
+    $source = Playlist::factory()->create(['device_id' => $ownerDevice->id]);
+    $destination = Playlist::factory()->create(['device_id' => $otherDevice->id]);
+
+    $item = PlaylistItem::factory()->create(['playlist_id' => $source->id, 'order' => 0]);
+
+    $this->actingAs($owner);
+
+    Livewire::test('playlists.index')
+        ->call('sortPlaylistItem', $item->id, 0, $destination->id)
+        ->assertForbidden();
+
+    expect($item->fresh()->playlist_id)->toBe($source->id);
+});
+
+test('playlists index shows a drag handle for a single-item playlist', function (): void {
+    $user = User::factory()->create();
+    $device = Device::factory()->create(['user_id' => $user->id]);
+    $playlist = Playlist::factory()->create(['device_id' => $device->id]);
+    PlaylistItem::factory()->create(['playlist_id' => $playlist->id, 'order' => 0]);
+
+    $this->actingAs($user);
+
+    Livewire::test('playlists.index')
+        ->assertSeeHtml('wire:sort:handle')
+        ->assertSeeHtml('data-sort-item')
+        ->assertSeeHtml("draggable: '[data-sort-item]'")
+        ->assertSeeHtml('wire:sort:group="device-'.$device->id.'"');
 });
 
 test('clearPluginImageCache nulls current_image and metadata for the playlist item plugin', function (): void {
@@ -164,7 +279,11 @@ test('playlists index shows empty playlist next step', function (): void {
 
     Livewire::test('playlists.index')
         ->assertSee('This playlist is empty')
-        ->assertSee(route('plugins.index'), false);
+        ->assertSee(route('plugins.index'), false)
+        ->assertSeeHtml('data-playlist-empty')
+        ->assertSeeHtml('sorting:hidden')
+        ->assertSeeHtml("draggable: '[data-sort-item]'")
+        ->assertDontSeeHtml('wire:sort:item');
 });
 
 test('playlists index item name links to the recipe', function (): void {

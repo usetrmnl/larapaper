@@ -7,6 +7,7 @@
 @source '../../vendor/livewire/flux/stubs/**/*.blade.php';
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant sorting (&:where(body.sorting *));
 
 @theme {
     --color-zinc-50: var(--color-neutral-50);
