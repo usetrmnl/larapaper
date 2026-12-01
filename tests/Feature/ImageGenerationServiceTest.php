@@ -11,6 +11,7 @@ use App\Services\ImageGenerationService;
 use Bnussbau\EpaperPipeline\EpaperPipeline;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use OffloadProject\Toggle\Facades\Toggle;
 
 beforeEach(function (): void {
     Storage::fake('public');
@@ -616,4 +617,21 @@ it('imageMetadataMatches returns false when the playlist item text scale changes
 
     expect(ImageGenerationService::imageMetadataMatches($stored, $device, TextScaleLevel::LARGE))->toBeFalse()
         ->and(ImageGenerationService::imageMetadataMatches($stored, $device))->toBeTrue();
+});
+
+it('starts local renders over a pipe only when the puppeteer pipe toggle is on', function (): void {
+    config(['app.puppeteer_mode' => 'local']);
+
+    Toggle::disable(ImageGenerationService::PUPPETEER_PIPE_TOGGLE);
+    expect(ImageGenerationService::usesBrowserPipe())->toBeFalse();
+
+    Toggle::enable(ImageGenerationService::PUPPETEER_PIPE_TOGGLE);
+    expect(ImageGenerationService::usesBrowserPipe())->toBeTrue();
+});
+
+it('never starts AWS Lambda renders over a pipe', function (): void {
+    config(['app.puppeteer_mode' => 'sidecar-aws']);
+    Toggle::enable(ImageGenerationService::PUPPETEER_PIPE_TOGGLE);
+
+    expect(ImageGenerationService::usesBrowserPipe())->toBeFalse();
 });

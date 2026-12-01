@@ -105,6 +105,7 @@ export default defineConfig({
         { title: 'Experimental features', path: '/lab', icon: 'flask-conical' },
         { title: 'MCP Server', path: '/lab/mcp', icon: 'bot' },
         { title: 'Pre-render playlist items', path: '/lab/prerender-playlist-items', icon: 'image' },
+        { title: 'Chromium over a pipe', path: '/lab/puppeteer-pipe', icon: 'cable' },
       ],
     },
     {

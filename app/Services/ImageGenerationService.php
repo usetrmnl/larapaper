@@ -18,6 +18,7 @@ use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
+use OffloadProject\Toggle\Facades\Toggle;
 use Ramsey\Uuid\Uuid;
 use RuntimeException;
 use Spatie\TemporaryDirectory\TemporaryDirectory;
@@ -28,6 +29,8 @@ use function file_exists;
 
 class ImageGenerationService
 {
+    public const string PUPPETEER_PIPE_TOGGLE = 'puppeteer-pipe';
+
     public static function generateImage(string $markup, $deviceId, ?Plugin $plugin = null): string
     {
         return self::generateDeviceImage($deviceId, $markup, $plugin);
@@ -130,10 +133,7 @@ class ImageGenerationService
                 $browserStage->setBrowsershotOption('args', $browserArguments);
             }
 
-            // Over a pipe, Chromium exits on its own once the Node process that started it is
-            // gone. Over the default WebSocket it keeps running when Browsershot's timeout kills
-            // that process, because the process gets no time to close the browser.
-            if ($browsershotInstance === null) {
+            if (self::usesBrowserPipe()) {
                 $browserStage->setBrowsershotOption('pipe', true);
             }
 
@@ -182,6 +182,19 @@ class ImageGenerationService
             Log::error('Failed to generate image: '.$e->getMessage());
             throw new RuntimeException('Failed to generate image: '.$e->getMessage(), 0, $e);
         }
+    }
+
+    /**
+     * Whether local renders should talk to Chromium over a pipe instead of a WebSocket.
+     *
+     * Over a pipe, Chromium exits on its own once the Node process that started it is gone.
+     * Over the default WebSocket it keeps running when Browsershot's timeout kills that
+     * process, because the process gets no time to close the browser.
+     */
+    public static function usesBrowserPipe(): bool
+    {
+        return config('app.puppeteer_mode') !== 'sidecar-aws'
+            && Toggle::active(self::PUPPETEER_PIPE_TOGGLE);
     }
 
     /**
@@ -691,10 +704,7 @@ class ImageGenerationService
                 $browserStage->setBrowsershotOption('args', $browserArguments);
             }
 
-            // Over a pipe, Chromium exits on its own once the Node process that started it is
-            // gone. Over the default WebSocket it keeps running when Browsershot's timeout kills
-            // that process, because the process gets no time to close the browser.
-            if ($browsershotInstance === null) {
+            if (self::usesBrowserPipe()) {
                 $browserStage->setBrowsershotOption('pipe', true);
             }
 

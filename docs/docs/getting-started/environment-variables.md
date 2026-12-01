@@ -21,6 +21,7 @@ description: LaraPaper environment configuration reference.
 | `APP_TIMEZONE` | PHP timezone (UTC recommended) | `UTC` |
 | `TOGGLE_MCP` | Default for the MCP Server lab flag | `false` |
 | `TOGGLE_PRERENDER_PLAYLIST_ITEMS` | Default for the Pre-render playlist items lab flag | `false` |
+| `TOGGLE_PUPPETEER_PIPE` | Default for the [Chromium over a pipe](/lab/puppeteer-pipe) lab flag | `false` |
 | `TRANSFORM_PROVIDER` | `local` runs JavaScript [transforms](/usage/transform) with Node.js in the container; `http` uses an external runner | `null` |
 | `TRANSFORM_RUNNER_URL` | Base URL of the transform runner | `http://transform:3000` |
 | `TRANSFORM_RUNNER_TOKEN` | Optional bearer token sent to the runner | `null` |

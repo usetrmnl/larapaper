@@ -76,6 +76,7 @@ return [
     'flags' => [
         'mcp' => env('TOGGLE_MCP', false),
         'prerender-playlist-items' => env('TOGGLE_PRERENDER_PLAYLIST_ITEMS', false),
+        'puppeteer-pipe' => env('TOGGLE_PUPPETEER_PIPE', false),
     ],
 
     /*
@@ -96,6 +97,10 @@ return [
         'prerender-playlist-items' => [
             'title' => 'Pre-render playlist items',
             'description' => 'Refresh the cache of the next playlist item before a device is expected to fetch it, so the image is ready when the device calls.',
+        ],
+        'puppeteer-pipe' => [
+            'title' => 'Chromium over a pipe',
+            'description' => 'Start Chromium for local renders over a pipe instead of a WebSocket, so it exits when a render times out instead of running on and holding its memory.',
         ],
     ],
 
