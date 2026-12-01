@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Str;
 use Livewire\Component;
 use OffloadProject\Toggle\Facades\Toggle;
 
@@ -11,7 +12,10 @@ new class extends Component
     }
 
     /**
-     * @return array{toggles: Illuminate\Support\Collection<int, array{name: string, title: string, description: string|null, active: bool}>}
+     * @return array{
+     *     toggles: Illuminate\Support\Collection<int, array{name: string, title: string, description: string|null, active: bool}>,
+     *     environment: Illuminate\Support\Collection<int, array{name: string, title: string, variable: string, enabled: bool}>
+     * }
      */
     public function with(): array
     {
@@ -26,6 +30,12 @@ new class extends Component
                     'active' => $active,
                 ];
             })->values(),
+            'environment' => collect(config('toggle.flags', []))->map(fn (mixed $value, string $name): array => [
+                'name' => $name,
+                'title' => config("toggle.experiments.{$name}.title", $name),
+                'variable' => 'TOGGLE_'.Str::upper(Str::replace('-', '_', $name)),
+                'enabled' => filter_var($value, FILTER_VALIDATE_BOOL),
+            ])->values(),
         ];
     }
 
@@ -85,6 +95,42 @@ new class extends Component
                         </div>
                     </div>
                 </flux:card>
+
+                @if ($environment->isNotEmpty())
+                    <flux:card>
+                        <div class="space-y-4">
+                            <div class="flex items-center gap-2">
+                                <flux:icon.command-line class="size-5" />
+                                <flux:heading size="lg">{{ __('Environment configuration') }}</flux:heading>
+                            </div>
+
+                            <flux:text>
+                                {{ __('Defaults set via TOGGLE_ environment variables. A value changed above overrides these.') }}
+                            </flux:text>
+
+                            <flux:separator />
+
+                            <div class="space-y-3">
+                                @foreach ($environment as $flag)
+                                    <div
+                                        class="flex items-center justify-between gap-4"
+                                        wire:key="env-{{ $flag['name'] }}"
+                                    >
+                                        <div class="min-w-0">
+                                            <flux:heading>{{ $flag['title'] }}</flux:heading>
+                                            <flux:text class="font-mono text-xs">{{ $flag['variable'] }}</flux:text>
+                                        </div>
+                                        @if ($flag['enabled'])
+                                            <flux:badge size="sm" color="green">{{ __('Enabled') }}</flux:badge>
+                                        @else
+                                            <flux:badge size="sm" color="zinc">{{ __('Disabled') }}</flux:badge>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    </flux:card>
+                @endif
             </div>
         </x-pages::settings.layout>
     </div>

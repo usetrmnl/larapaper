@@ -81,3 +81,16 @@ test('lab settings page lists the pre-render playlist items experiment', functio
         ->assertSee(config('toggle.experiments.prerender-playlist-items.title'))
         ->assertSee(config('toggle.experiments.prerender-playlist-items.description'));
 });
+
+test('lab settings page shows the toggle environment configuration read-only', function (): void {
+    config([
+        'toggle.flags' => [
+            'mcp' => false,
+            'puppeteer-pipe' => true,
+        ],
+    ]);
+
+    Livewire::test('pages::settings.lab')
+        ->assertSee('Environment configuration')
+        ->assertSeeInOrder(['TOGGLE_MCP', 'Disabled', 'TOGGLE_PUPPETEER_PIPE', 'Enabled']);
+});
