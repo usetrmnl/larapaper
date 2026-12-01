@@ -52,7 +52,7 @@ docker compose up -d
 
 To serve LaraPaper under a path such as `https://example.com/larapaper/`, have the reverse proxy
 strip the path and send it in an `X-Forwarded-Prefix` header, and add the proxy to
-`TRUSTED_PROXIES`. Links, redirects and assets then include the path. Nginx example:
+`TRUSTED_PROXIES`. Links, redirects, assets and screen images then include the path. Nginx example:
 
 ```nginx
 location /larapaper/ {
