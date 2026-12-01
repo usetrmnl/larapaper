@@ -19,9 +19,11 @@ use Closure;
 use DateTimeInterface;
 use Dom\HTMLDocument;
 use Exception;
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\App;
@@ -47,6 +49,7 @@ class Plugin extends Model
     protected $casts = [
         'data_payload' => 'json',
         'data_payload_updated_at' => 'datetime',
+        'data_timeout_cache' => 'integer',
         'is_native' => 'boolean',
         'markup_language' => 'string',
         'configuration' => 'json',
@@ -608,7 +611,33 @@ class Plugin extends Model
             return;
         }
 
-        $this->update($this->transformedPayloadAttributes($this->fetchPollingPayload()));
+        $pollingResult = $this->fetchPollingResult();
+
+        if ($pollingResult['timed_out'] && $this->canServeCachedPayloadOnTimeout()) {
+            Log::warning("Plugin {$this->id} polling timed out; serving cached data payload", [
+                'data_payload_updated_at' => $this->data_payload_updated_at->toIso8601String(),
+                'data_timeout_cache' => $this->data_timeout_cache,
+            ]);
+
+            return;
+        }
+
+        $this->update($this->transformedPayloadAttributes($pollingResult['payload']));
+    }
+
+    /**
+     * Whether a timed-out refresh may keep the stored payload: it must exist and be
+     * stale for no longer than `data_timeout_cache` minutes.
+     */
+    public function canServeCachedPayloadOnTimeout(): bool
+    {
+        if (! $this->data_timeout_cache || $this->data_payload === null || ! $this->data_payload_updated_at) {
+            return false;
+        }
+
+        return $this->data_payload_updated_at->copy()
+            ->addMinutes((int) $this->data_stale_minutes + $this->data_timeout_cache)
+            ->gte(now());
     }
 
     /**
@@ -616,6 +645,16 @@ class Plugin extends Model
      * One URL yields its parsed response; several yield `IDX_n` keys.
      */
     public function fetchPollingPayload(): mixed
+    {
+        return $this->fetchPollingResult()['payload'];
+    }
+
+    /**
+     * Fetch and parse the polling URLs, reporting whether any request timed out.
+     *
+     * @return array{payload: mixed, timed_out: bool}
+     */
+    private function fetchPollingResult(): array
     {
         $headers = ['User-Agent' => 'usetrmnl/larapaper', 'Accept' => 'application/json'];
 
@@ -659,6 +698,7 @@ class Plugin extends Model
         });
 
         $combinedResponse = [];
+        $timedOut = false;
         foreach ($urls as $index => $url) {
             try {
                 $httpResponse = $responses[$index];
@@ -678,11 +718,26 @@ class Plugin extends Model
             } catch (Exception $e) {
                 Log::warning("Plugin {$this->id} failed to fetch/parse {$url}: ".$e->getMessage());
                 $combinedResponse["IDX_{$index}"] = ['error' => 'Failed to fetch data'];
+                $timedOut = $timedOut || self::isTimeoutException($e);
             }
         }
 
-        // unwrap IDX_0 if only one URL
-        return (count($urls) === 1) ? reset($combinedResponse) : $combinedResponse;
+        return [
+            // unwrap IDX_0 if only one URL
+            'payload' => (count($urls) === 1) ? reset($combinedResponse) : $combinedResponse,
+            'timed_out' => $timedOut,
+        ];
+    }
+
+    /**
+     * Laravel wraps Guzzle's ConnectException, whose handler context carries the cURL error number.
+     */
+    private static function isTimeoutException(Exception $exception): bool
+    {
+        $guzzleException = $exception instanceof ConnectionException ? $exception->getPrevious() : null;
+
+        return $guzzleException instanceof ConnectException
+            && ($guzzleException->getHandlerContext()['errno'] ?? null) === CURLE_OPERATION_TIMEDOUT;
     }
 
     private function parseResponse(Response $httpResponse): array

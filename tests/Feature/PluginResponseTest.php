@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Models\Plugin;
 use Carbon\Carbon;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Promise\Create;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
 test('plugin parses JSON responses correctly', function (): void {
@@ -330,3 +333,68 @@ test('polling response exceeding wire size limit stores error placeholder', func
     expect($plugin->data_payload)->toBe(Plugin::oversizedDataPayloadErrorPayload())
         ->and($plugin->data_payload_updated_at)->not->toBeNull();
 });
+
+function fakePollingTimeout(): void
+{
+    Http::fake(fn (Request $request) => Create::rejectionFor(new ConnectException(
+        'cURL error 28: Operation timed out after 30001 milliseconds',
+        $request->toPsrRequest(),
+        null,
+        ['errno' => CURLE_OPERATION_TIMEDOUT],
+    )));
+}
+
+function pluginWithCachedPayload(array $attributes = []): Plugin
+{
+    return Plugin::factory()->create([
+        'data_strategy' => 'polling',
+        'polling_url' => 'https://example.com/api/weather',
+        'polling_verb' => 'get',
+        'data_stale_minutes' => 60,
+        'data_timeout_cache' => 120,
+        'data_payload' => ['temperature' => 21],
+        'data_payload_updated_at' => now()->subMinutes(90),
+        ...$attributes,
+    ]);
+}
+
+test('a timed out refresh keeps the cached payload within the timeout cache window', function (): void {
+    fakePollingTimeout();
+
+    $plugin = pluginWithCachedPayload();
+    $updatedAt = $plugin->data_payload_updated_at;
+
+    $plugin->updateDataPayload();
+    $plugin->refresh();
+
+    expect($plugin->data_payload)->toBe(['temperature' => 21])
+        ->and($plugin->data_payload_updated_at->equalTo($updatedAt))->toBeTrue();
+});
+
+test('a timed out refresh stores the error once the cached payload is too stale or caching is off', function (array $attributes): void {
+    fakePollingTimeout();
+
+    $plugin = pluginWithCachedPayload($attributes);
+
+    $plugin->updateDataPayload();
+    $plugin->refresh();
+
+    expect($plugin->data_payload)->toBe(['error' => 'Failed to fetch data']);
+})->with([
+    'past the window' => [['data_payload_updated_at' => now()->subMinutes(181)]],
+    'caching off' => [['data_timeout_cache' => null]],
+]);
+
+test('a failed refresh that did not time out stores the error within the timeout cache window', function (Closure $fakeFailure): void {
+    $fakeFailure();
+
+    $plugin = pluginWithCachedPayload();
+
+    $plugin->updateDataPayload();
+    $plugin->refresh();
+
+    expect($plugin->data_payload)->toBe(['error' => 'Failed to fetch data']);
+})->with([
+    'server error' => [fn () => Http::fake(['example.com/*' => Http::response('Server error', 500)])],
+    'unresolvable host' => [fn () => Http::fake(['example.com/*' => Http::failedConnection()])],
+]);

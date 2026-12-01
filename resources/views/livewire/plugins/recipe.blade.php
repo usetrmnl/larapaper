@@ -38,6 +38,8 @@ new class extends Component
 
     public int $data_stale_minutes;
 
+    public ?int $data_timeout_cache = null;
+
     public string $data_strategy;
 
     public ?string $polling_url;
@@ -166,6 +168,7 @@ new class extends Component
     {
         $this->name = $this->plugin->name;
         $this->data_stale_minutes = $this->plugin->data_stale_minutes;
+        $this->data_timeout_cache = $this->plugin->data_timeout_cache;
         $this->data_strategy = $this->plugin->data_strategy;
         $this->polling_url = $this->plugin->polling_url;
         $this->polling_verb = $this->plugin->polling_verb;
@@ -397,6 +400,7 @@ new class extends Component
         return [
             'name' => 'required|string|max:255',
             'data_stale_minutes' => 'required|integer|min:1',
+            'data_timeout_cache' => 'nullable|integer|min:0',
             'data_strategy' => 'required|string|in:polling,webhook,static',
             'polling_url' => 'required_if:data_strategy,polling|nullable',
             'polling_verb' => 'required|string|in:get,post',
@@ -1650,6 +1654,19 @@ PHP,
                                             class="mt-1 block w-full"
                                             type="number"
                                             name="data_stale_minutes"
+                                        />
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <flux:input
+                                            label="Serve cached data on timeout for minutes"
+                                            description="Keeps the last data when a refresh times out, for up to this many minutes after it became stale. Leave empty to disable."
+                                            wire:model="data_timeout_cache"
+                                            id="data_timeout_cache"
+                                            class="mt-1 block w-full"
+                                            type="number"
+                                            min="0"
+                                            name="data_timeout_cache"
                                         />
                                     </div>
                                 </div>
