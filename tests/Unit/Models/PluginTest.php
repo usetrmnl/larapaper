@@ -486,10 +486,68 @@ LIQUID;
         $command = is_array($process->command) ? implode(' ', $process->command) : $process->command;
 
         return str_contains($command, 'trmnl-liquid-cli') &&
-               str_contains($command, '--template') &&
-               str_contains($command, '--context');
+               str_contains($command, '--markup-file') &&
+               str_contains($command, '--context-file') &&
+               ! str_contains($command, '--template');
     });
 });
+
+test('external renderer receives raw markup and JSON object context as temp files that are removed afterwards', function (array $configuration, string $expectedContext): void {
+    $captured = [];
+
+    Illuminate\Support\Facades\Process::fake(function (Illuminate\Process\PendingProcess $process) use (&$captured) {
+        $command = $process->command;
+        $markupFile = $command[array_search('--markup-file', $command, true) + 1];
+        $contextFile = $command[array_search('--context-file', $command, true) + 1];
+
+        $captured = [
+            'markupFile' => $markupFile,
+            'contextFile' => $contextFile,
+            'markup' => file_get_contents($markupFile),
+            'context' => file_get_contents($contextFile),
+        ];
+
+        return Illuminate\Support\Facades\Process::result(output: 'rendered');
+    });
+
+    config(['services.trmnl.liquid_enabled' => true]);
+    config(['services.trmnl.liquid_path' => '/usr/local/bin/trmnl-liquid-cli']);
+
+    $plugin = Plugin::factory()->create([
+        'preferred_renderer' => 'trmnl-liquid',
+        'configuration' => $configuration,
+    ]);
+
+    $template = '{% for item in items %}<div class="x">"{{ item }}"</div>{% endfor %}';
+
+    expect(mb_trim($plugin->resolveLiquidVariables($template)))->toBe('rendered')
+        ->and($captured['markup'])->toBe($template)
+        ->and($captured['context'])->toBe($expectedContext)
+        ->and(file_exists($captured['markupFile']))->toBeFalse()
+        ->and(file_exists($captured['contextFile']))->toBeFalse();
+})->with([
+    'with configuration' => [['name' => 'Zürich/1'], '{"name":"Zürich/1"}'],
+    'empty configuration' => [[], '{}'],
+]);
+
+test('external renderer failure throws with the error output', function (): void {
+    Illuminate\Support\Facades\Process::fake([
+        '*' => Illuminate\Support\Facades\Process::result(
+            errorOutput: 'Error: failed to parse context as JSON',
+            exitCode: 2
+        ),
+    ]);
+
+    config(['services.trmnl.liquid_enabled' => true]);
+    config(['services.trmnl.liquid_path' => '/usr/local/bin/trmnl-liquid-cli']);
+
+    $plugin = Plugin::factory()->create([
+        'preferred_renderer' => 'trmnl-liquid',
+        'configuration' => [],
+    ]);
+
+    $plugin->resolveLiquidVariables('{% for item in items %}x{% endfor %}');
+})->throws(Exception::class, 'External liquid renderer failed: Error: failed to parse context as JSON');
 
 test('resolveLiquidVariables uses internal renderer when preferred_renderer is not trmnl-liquid', function (): void {
     $plugin = Plugin::factory()->create([

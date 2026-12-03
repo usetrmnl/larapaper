@@ -11,7 +11,6 @@ use App\Plugins\PluginRegistry;
 use App\Services\Plugin\Parsers\ResponseParserRegistry;
 use App\Services\Plugin\Transform\TransformException;
 use App\Services\Plugin\Transform\TransformService;
-use App\Services\PluginImportService;
 use App\Support\CustomFieldConditions;
 use App\Support\UserBladeExecution;
 use Carbon\Carbon;
@@ -33,7 +32,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use JsonException;
 use Keepsuit\Liquid\Exceptions\LiquidException;
+use stdClass;
 use Stevebauman\Purify\Facades\Purify;
 use Symfony\Component\Yaml\Yaml;
 
@@ -882,10 +883,14 @@ class Plugin extends Model
     }
 
     /**
-     * Render template using external Ruby liquid renderer
+     * Render template using the external trmnl-liquid-cli (0.3.0+) renderer.
+     *
+     * Markup and context are written to temporary files and passed by path, so large
+     * payloads don't run into the OS argument size limit. Success is decided by the
+     * exit code only, since stderr may contain harmless runtime notices.
      *
      * @param  string  $template  The liquid template string
-     * @param  array  $context  The render context data
+     * @param  array<string, mixed>  $context  The render context data
      * @return string The rendered HTML
      *
      * @throws Exception
@@ -898,27 +903,40 @@ class Plugin extends Model
             throw new Exception('External liquid renderer path is not configured');
         }
 
-        // HTML encode the template
-        $encodedTemplate = htmlspecialchars($template, ENT_QUOTES, 'UTF-8');
-
-        // Encode context as JSON
-        $jsonContext = json_encode($context, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-        if ($jsonContext === false) {
-            throw new Exception('Failed to encode render context as JSON: '.json_last_error_msg());
+        try {
+            // The renderer requires a JSON object; an empty array would encode to [].
+            $jsonContext = json_encode(
+                $context === [] ? new stdClass : $context,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            );
+        } catch (JsonException $e) {
+            throw new Exception('Failed to encode render context as JSON: '.$e->getMessage(), previous: $e);
         }
 
-        // Validate argument sizes
-        app(PluginImportService::class)->validateExternalRendererArguments($encodedTemplate, $jsonContext, $liquidPath);
+        $markupFile = tempnam(sys_get_temp_dir(), 'trmnl-markup-');
+        $contextFile = tempnam(sys_get_temp_dir(), 'trmnl-context-');
 
-        // Execute the external renderer
-        $process = Process::run([
-            $liquidPath,
-            '--template',
-            $encodedTemplate,
-            '--context',
-            $jsonContext,
-        ]);
+        try {
+            if ($markupFile === false || $contextFile === false
+                || file_put_contents($markupFile, $template) === false
+                || file_put_contents($contextFile, $jsonContext) === false) {
+                throw new Exception('Failed to write temporary files for external liquid renderer');
+            }
+
+            $process = Process::run([
+                $liquidPath,
+                '--markup-file',
+                $markupFile,
+                '--context-file',
+                $contextFile,
+            ]);
+        } finally {
+            foreach ([$markupFile, $contextFile] as $file) {
+                if ($file !== false && file_exists($file)) {
+                    unlink($file);
+                }
+            }
+        }
 
         if (! $process->successful()) {
             $errorOutput = $process->errorOutput() ?: $process->output();

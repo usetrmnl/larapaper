@@ -355,7 +355,7 @@ new class extends Component
                         <flux:heading size="sm">Limitations</flux:heading>
                         <ul class="mt-2 list-disc pl-5">
                             <li>
-                                <flux:text>Requires <span class="font-mono">trmnl-liquid-cli</span> executable.</flux:text>
+                                <flux:text>Requires <span class="font-mono">trmnl-liquid-cli</span> 0.3.0 or later.</flux:text>
                             </li>
                             <li>
                                 <flux:text
