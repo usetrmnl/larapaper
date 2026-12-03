@@ -70,7 +70,7 @@ test('plugin parses RSS XML responses and wraps under rss key', function (): voi
     $plugin->refresh();
 
     expect($plugin->data_payload)->toHaveKey('rss')
-        ->and($plugin->data_payload['rss'])->toHaveKeys(['@attributes', 'channel'])
+        ->and($plugin->data_payload['rss'])->toHaveKeys(['version', 'channel'])
         ->and($plugin->data_payload['rss']['channel']['title'])->toBe('Test RSS Feed')
         ->and($plugin->data_payload['rss']['channel']['item'])->toHaveCount(2);
 });
@@ -100,6 +100,81 @@ test('plugin parses namespaces XML responses and wraps under root key', function
     expect($plugin->data_payload)->toHaveKey('cake')
         ->and($plugin->data_payload['cake'])->toHaveKey('icing')
         ->and($plugin->data_payload['cake']['icing']['ontop'])->toBe('Cherry');
+});
+
+test('plugin parses RSS feeds like TRMNL does', function (): void {
+    $xmlContent = '<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+        <channel>
+            <link>https://example.com/</link>
+            <atom:link href="https://example.com/feed" rel="self" type="application/rss+xml" />
+            <image><url></url></image>
+            <item>
+                <title><![CDATA[Comic for Sun, 29 Nov]]></title>
+                <guid isPermaLink="false">comic-2026-11-29</guid>
+                <description><![CDATA[<p><img src="https://example.com/comic.jpg"></p>]]></description>
+                <content:encoded><![CDATA[<img src="https://example.com/encoded.jpg">]]></content:encoded>
+                <post-id>34688</post-id>
+            </item>
+        </channel>
+    </rss>';
+
+    Http::fake([
+        'example.com/feed.xml' => Http::response($xmlContent, 200, ['Content-Type' => 'application/rss+xml']),
+    ]);
+
+    $plugin = Plugin::factory()->create([
+        'data_strategy' => 'polling',
+        'polling_url' => 'https://example.com/feed.xml',
+        'polling_verb' => 'get',
+    ]);
+
+    $plugin->updateDataPayload();
+
+    $plugin->refresh();
+
+    expect($plugin->data_payload['rss']['version'])->toBe('2.0')
+        ->and($plugin->data_payload['rss']['channel']['link'])->toBe([
+            'https://example.com/',
+            ['href' => 'https://example.com/feed', 'rel' => 'self', 'type' => 'application/rss+xml'],
+        ])
+        ->and($plugin->data_payload['rss']['channel']['image'])->toBe(['url' => null])
+        ->and($plugin->data_payload['rss']['channel']['item'])->toBe([
+            'title' => 'Comic for Sun, 29 Nov',
+            'guid' => 'comic-2026-11-29',
+            'description' => '<p><img src="https://example.com/comic.jpg"></p>',
+            'encoded' => '<img src="https://example.com/encoded.jpg">',
+            'post_id' => '34688',
+        ]);
+});
+
+test('plugin applies XML type attributes like TRMNL does', function (): void {
+    $xmlContent = '<response attr="foobar"><key>value</key><number>42</number><count type="integer">7</count><tags type="array"><tag>a</tag><tag>b</tag></tags><empty type="array"/></response>';
+
+    Http::fake([
+        'example.com/typed.xml' => Http::response($xmlContent, 200, ['Content-Type' => 'application/xml']),
+    ]);
+
+    $plugin = Plugin::factory()->create([
+        'data_strategy' => 'polling',
+        'polling_url' => 'https://example.com/typed.xml',
+        'polling_verb' => 'get',
+    ]);
+
+    $plugin->updateDataPayload();
+
+    $plugin->refresh();
+
+    expect($plugin->data_payload)->toBe([
+        'response' => [
+            'attr' => 'foobar',
+            'key' => 'value',
+            'number' => '42',
+            'count' => 7,
+            'tags' => ['a', 'b'],
+            'empty' => [],
+        ],
+    ]);
 });
 
 test('plugin parses JSON-parsable response body as JSON', function (): void {
