@@ -1463,19 +1463,22 @@ PHP,
                         $authorField = null;
                         if (isset($configuration_template['custom_fields'])) {
                             foreach ($configuration_template['custom_fields'] as $field) {
-                                if ($field['field_type'] === 'author_bio') {
+                                if (($field['field_type'] ?? null) === 'author_bio') {
                                     $authorField = $field;
                                     break;
                                 }
                             }
                         }
+                        $authorDescription = $authorField['description'] ?? $authorField['name'] ?? null;
                     @endphp
 
                     @if ($authorField)
                         <div class="mb-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
-                            <div class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                                {!! \Stevebauman\Purify\Facades\Purify::clean($authorField['description']) !!}
-                            </div>
+                            @if (filled($authorDescription))
+                                <div class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                                    {!! \Stevebauman\Purify\Facades\Purify::clean($authorDescription) !!}
+                                </div>
+                            @endif
 
                             @if (isset($authorField['github_url']) || isset($authorField['learn_more_url']) || isset($authorField['email_address']))
                                 <div class="mt-4 flex flex-wrap gap-2">

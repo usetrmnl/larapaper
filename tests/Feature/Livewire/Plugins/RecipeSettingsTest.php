@@ -317,3 +317,26 @@ test('recipe settings clears cached current_image and current_image_metadata whe
         ->and($freshPlugin->current_image)->toBeNull()
         ->and($freshPlugin->current_image_metadata)->toBeNull();
 });
+
+test('recipe page renders author bio without description key', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $plugin = Plugin::factory()->create([
+        'user_id' => $user->id,
+        'configuration_template' => [
+            'custom_fields' => [
+                [
+                    'keyname' => '_',
+                    'field_type' => 'author_bio',
+                    'name' => 'Cards brought to you by Mia.',
+                    'github_url' => 'https://github.com/yunruse/tarot',
+                ],
+            ],
+        ],
+    ]);
+
+    Livewire::test('plugins.recipe', ['plugin' => $plugin])
+        ->assertOk()
+        ->assertSee('Cards brought to you by Mia.');
+});
