@@ -11,6 +11,8 @@ use Keepsuit\Liquid\Tags\RenderTag;
 /**
  * Render tag that injects plugin context (trmnl, size, data, config) into partials
  * so shared templates can use variables like trmnl.user.name without passing them explicitly.
+ *
+ * @deprecated Covered by bnussbau/trmnl-liquid-laravel; remove with the old Liquid renderer.
  */
 class PluginRenderTag extends RenderTag
 {

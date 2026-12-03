@@ -2,6 +2,9 @@
 
 namespace App\Liquid\Filters;
 
+/**
+ * @deprecated Covered by bnussbau/trmnl-liquid-laravel; remove with the old Liquid renderer.
+ */
 class StandardFilters extends \Keepsuit\Liquid\Filters\StandardFilters
 {
     /**

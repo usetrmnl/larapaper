@@ -763,6 +763,8 @@ class Plugin extends Model
 
     /**
      * Apply Liquid template replacements (converts 'with' syntax to comma syntax)
+     *
+     * @deprecated Only used by the previous Liquid renderer; remove with it.
      */
     private function applyLiquidReplacements(string $template): string
     {
@@ -805,6 +807,8 @@ class Plugin extends Model
      * Convert l_date formats from strftime to PHP date tokens.
      *
      * The built-in date filter speaks strftime natively. l_date still formats with Carbon.
+     *
+     * @deprecated Only used by the previous Liquid renderer; remove with it.
      */
     private function convertDateFormats(string $template): string
     {
@@ -868,7 +872,9 @@ class Plugin extends Model
 
         // Use the Liquid template engine to resolve variables
         $environment = PluginLiquidEnvironment::make();
-        $environment->filterRegistry->register(StandardFilters::class);
+        if (! PluginLiquidEnvironment::usesTrmnlLiquidPackage()) {
+            $environment->filterRegistry->register(StandardFilters::class);
+        }
         $liquidTemplate = $environment->parseString($template);
         $context = $environment->newRenderContext(data: $variables);
 
@@ -1039,11 +1045,12 @@ class Plugin extends Model
                     // Use external Ruby renderer - pass raw template without preprocessing
                     $renderedContent = $this->renderWithExternalLiquidRenderer($markup, $context);
                 } else {
-                    // Use PHP keepsuit/liquid renderer
                     $environment = PluginLiquidEnvironment::make();
 
-                    // Apply Liquid replacements (including 'with' syntax conversion)
-                    $processedMarkup = $this->applyLiquidReplacements($markup);
+                    // The trmnl-liquid-laravel package parses TRMNL syntax itself; the previous renderer needs preprocessing.
+                    $processedMarkup = PluginLiquidEnvironment::usesTrmnlLiquidPackage()
+                        ? $markup
+                        : $this->applyLiquidReplacements($markup);
 
                     $template = $environment->parseString($processedMarkup);
                     $liquidContext = $environment->newRenderContext(data: $context);

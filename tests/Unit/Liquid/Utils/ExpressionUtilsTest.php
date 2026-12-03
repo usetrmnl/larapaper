@@ -1,5 +1,10 @@
 <?php
 
+/*
+ * Covers the previous Liquid renderer (app/Liquid), deprecated in favour of bnussbau/trmnl-liquid-laravel.
+ * Remove together with the old renderer.
+ */
+
 use App\Liquid\Utils\ExpressionUtils;
 
 test('isAssociativeArray returns true for associative array', function (): void {

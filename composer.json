@@ -18,6 +18,7 @@
         "ext-zip": "*",
         "bnussbau/epaper-pipeline-php": "^1.1",
         "bnussbau/laravel-trmnl-blade": "^3.4",
+        "bnussbau/trmnl-liquid-laravel": "^0.1",
         "hammerstone/sidecar": "^0.8.0",
         "keepsuit/laravel-liquid": "^0.7",
         "laravel/fortify": "^1.37",

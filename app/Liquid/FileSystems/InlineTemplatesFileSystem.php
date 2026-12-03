@@ -9,6 +9,8 @@ use Keepsuit\Liquid\Contracts\LiquidFileSystem;
 
 /**
  * A file system that allows registering inline templates defined with the template tag
+ *
+ * @deprecated Covered by bnussbau/trmnl-liquid-laravel; remove with the old Liquid renderer.
  */
 class InlineTemplatesFileSystem implements LiquidFileSystem
 {

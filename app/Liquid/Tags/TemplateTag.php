@@ -16,6 +16,8 @@ use Keepsuit\Liquid\TagBlock;
 /**
  * The {% template [name] %} tag block is used to define custom templates within the context of the current Liquid template.
  * These templates are registered with the InlineTemplatesFileSystem and can be rendered using the render tag.
+ *
+ * @deprecated Covered by bnussbau/trmnl-liquid-laravel; remove with the old Liquid renderer.
  */
 class TemplateTag extends TagBlock
 {

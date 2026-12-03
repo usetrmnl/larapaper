@@ -1,5 +1,10 @@
 <?php
 
+/*
+ * Covers the previous Liquid renderer (app/Liquid), deprecated in favour of bnussbau/trmnl-liquid-laravel.
+ * Remove together with the old renderer.
+ */
+
 use App\Liquid\Filters\Localization;
 
 test('l_date formats date with default format', function (): void {

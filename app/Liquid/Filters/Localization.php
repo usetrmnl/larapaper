@@ -11,6 +11,8 @@ use Keepsuit\Liquid\Filters\FiltersProvider;
  *
  * Uses Laravel's translator for word translations. Translation files are located in the
  * lang/{locale}/custom_plugins.php files.
+ *
+ * @deprecated Covered by bnussbau/trmnl-liquid-laravel; remove with the old Liquid renderer.
  */
 class Localization extends FiltersProvider
 {

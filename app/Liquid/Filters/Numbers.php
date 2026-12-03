@@ -5,6 +5,9 @@ namespace App\Liquid\Filters;
 use Illuminate\Support\Number;
 use Keepsuit\Liquid\Filters\FiltersProvider;
 
+/**
+ * @deprecated Covered by bnussbau/trmnl-liquid-laravel; remove with the old Liquid renderer.
+ */
 class Numbers extends FiltersProvider
 {
     /**

@@ -1,5 +1,10 @@
 <?php
 
+/*
+ * Covers the previous Liquid renderer (app/Liquid), deprecated in favour of bnussbau/trmnl-liquid-laravel.
+ * Remove together with the old renderer.
+ */
+
 use App\Liquid\Filters\Uniqueness;
 
 test('append_random appends a random string with 4 characters', function (): void {

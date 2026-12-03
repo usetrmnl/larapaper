@@ -77,6 +77,7 @@ return [
         'mcp' => env('TOGGLE_MCP', false),
         'prerender-playlist-items' => env('TOGGLE_PRERENDER_PLAYLIST_ITEMS', false),
         'puppeteer-pipe' => env('TOGGLE_PUPPETEER_PIPE', false),
+        'trmnl-liquid-laravel' => env('TOGGLE_TRMNL_LIQUID_LARAVEL', true),
     ],
 
     /*
@@ -101,6 +102,10 @@ return [
         'puppeteer-pipe' => [
             'title' => 'Chromium over a pipe',
             'description' => 'Start Chromium for local renders over a pipe instead of a WebSocket, so it exits when a render times out instead of running on and holding its memory.',
+        ],
+        'trmnl-liquid-laravel' => [
+            'title' => 'Next Generation TRMNL Liquid renderer',
+            'description' => 'Render Liquid recipes with the trmnl-liquid-laravel package, which follows TRMNL\'s Liquid syntax and filters more closely. Turn this off to go back to the previous renderer.',
         ],
     ],
 

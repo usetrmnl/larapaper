@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+/*
+ * Covers the previous Liquid renderer (app/Liquid), deprecated in favour of bnussbau/trmnl-liquid-laravel.
+ * Remove together with the old renderer.
+ */
+
 use App\Liquid\FileSystems\InlineTemplatesFileSystem;
 use App\Liquid\Filters\Data;
 use App\Liquid\Filters\Date;

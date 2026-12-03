@@ -214,9 +214,8 @@ test('qr_code filter calculates correct size for module_size 11', function (): v
 
     $result = $plugin->render('full');
 
-    // Should have width="319" and height="319" (29 * 11 = 319)
-    expect($result)->toContain('width="319"');
-    expect($result)->toContain('height="319"');
+    // Responsive by default, like TRMNL: a viewBox without a quiet zone (21 * 11 = 231)
+    expect($result)->toContain('viewBox="0 0 231 231"');
 });
 
 test('qr_code filter calculates correct size for module_size 16', function (): void {
@@ -227,9 +226,8 @@ test('qr_code filter calculates correct size for module_size 16', function (): v
 
     $result = $plugin->render('full');
 
-    // Should have width="464" and height="464" (29 * 16 = 464)
-    expect($result)->toContain('width="464"');
-    expect($result)->toContain('height="464"');
+    // Responsive by default, like TRMNL: a viewBox without a quiet zone (21 * 16 = 336)
+    expect($result)->toContain('viewBox="0 0 336 336"');
 });
 
 test('qr_code filter calculates correct size for module_size 10', function (): void {
@@ -240,9 +238,8 @@ test('qr_code filter calculates correct size for module_size 10', function (): v
 
     $result = $plugin->render('full');
 
-    // Should have width="290" and height="290" (29 * 10 = 290)
-    expect($result)->toContain('width="290"');
-    expect($result)->toContain('height="290"');
+    // Responsive by default, like TRMNL: a viewBox without a quiet zone (21 * 10 = 210)
+    expect($result)->toContain('viewBox="0 0 210 210"');
 });
 
 test('qr_code filter calculates correct size for module_size 5', function (): void {
@@ -253,9 +250,8 @@ test('qr_code filter calculates correct size for module_size 5', function (): vo
 
     $result = $plugin->render('full');
 
-    // Should have width="145" and height="145" (29 * 5 = 145)
-    expect($result)->toContain('width="145"');
-    expect($result)->toContain('height="145"');
+    // Responsive by default, like TRMNL: a viewBox without a quiet zone (21 * 5 = 105)
+    expect($result)->toContain('viewBox="0 0 105 105"');
 });
 
 test('qr_code filter supports error correction level parameter', function (): void {

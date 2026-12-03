@@ -11,6 +11,8 @@ use League\CommonMark\Exception\CommonMarkException;
 
 /**
  * String, Markup, and HTML filters for Liquid templates
+ *
+ * @deprecated Covered by bnussbau/trmnl-liquid-laravel; remove with the old Liquid renderer.
  */
 class StringMarkup extends FiltersProvider
 {

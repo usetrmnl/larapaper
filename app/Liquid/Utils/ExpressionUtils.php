@@ -4,6 +4,8 @@ namespace App\Liquid\Utils;
 
 /**
  * Utility class for parsing and evaluating expressions in Liquid filters
+ *
+ * @deprecated Covered by bnussbau/trmnl-liquid-laravel; remove with the old Liquid renderer.
  */
 class ExpressionUtils
 {

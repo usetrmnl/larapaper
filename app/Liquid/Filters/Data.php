@@ -7,6 +7,8 @@ use Keepsuit\Liquid\Filters\FiltersProvider;
 
 /**
  * Data filters for Liquid templates
+ *
+ * @deprecated Covered by bnussbau/trmnl-liquid-laravel; remove with the old Liquid renderer.
  */
 class Data extends FiltersProvider
 {
