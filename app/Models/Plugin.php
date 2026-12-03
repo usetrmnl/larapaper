@@ -860,6 +860,7 @@ class Plugin extends Model
         // Get configuration variables - make them available at root level.
         // Liquid templates compare boolean settings to the strings "true" and "false".
         $variables = $this->configurationForLiquid();
+        $variables['trmnl'] = $this->trmnlContext();
 
         // Check if external renderer should be used
         $useExternalRenderer = $this->preferred_renderer === 'trmnl-liquid'

@@ -355,6 +355,20 @@ test('resolveLiquidVariables resolves variables from configuration', function ()
     expect($result)->toBe('High');
 });
 
+test('resolveLiquidVariables exposes the trmnl context to polling templates', function (): void {
+    $user = User::factory()->create(['timezone' => 'Europe/Vienna']);
+    $plugin = Plugin::factory()->create([
+        'user_id' => $user->id,
+        'configuration' => ['cadence' => 'daily'],
+    ]);
+
+    $result = $plugin->resolveLiquidVariables(
+        'https://example.com/v1/artwork?zone={{ trmnl.user.time_zone_iana | url_encode }}&cadence={{ cadence | url_encode }}&name={{ trmnl.plugin_settings.instance_name | url_encode }}'
+    );
+
+    expect($result)->toBe('https://example.com/v1/artwork?zone=Europe%2FVienna&cadence=daily&name='.rawurlencode($plugin->name));
+});
+
 test('resolveLiquidVariables handles invalid Liquid syntax gracefully', function (): void {
     $plugin = Plugin::factory()->create([
         'configuration' => [
@@ -522,12 +536,13 @@ test('external renderer receives raw markup and JSON object context as temp file
 
     expect(mb_trim($plugin->resolveLiquidVariables($template)))->toBe('rendered')
         ->and($captured['markup'])->toBe($template)
-        ->and($captured['context'])->toBe($expectedContext)
+        ->and($captured['context'])->toStartWith($expectedContext)
+        ->and(json_decode($captured['context'], true)['trmnl']['user']['time_zone_iana'])->toBe('UTC')
         ->and(file_exists($captured['markupFile']))->toBeFalse()
         ->and(file_exists($captured['contextFile']))->toBeFalse();
 })->with([
-    'with configuration' => [['name' => 'Zürich/1'], '{"name":"Zürich/1"}'],
-    'empty configuration' => [[], '{}'],
+    'with configuration' => [['name' => 'Zürich/1'], '{"name":"Zürich/1","trmnl":{'],
+    'empty configuration' => [[], '{"trmnl":{'],
 ]);
 
 test('external renderer failure throws with the error output', function (): void {
