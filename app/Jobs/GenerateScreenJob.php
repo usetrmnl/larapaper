@@ -51,7 +51,7 @@ class GenerateScreenJob implements ShouldQueue
             $plugin->update([
                 'current_image' => $newImageUuid,
                 'current_image_metadata' => $this->imageMetadataForDevice(),
-                'data_payload_updated_at' => now(),
+                ...$plugin->renderedAttributes(),
             ]);
         }
 
