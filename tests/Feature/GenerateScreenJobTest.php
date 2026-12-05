@@ -102,7 +102,7 @@ test('it saves current_image_metadata for recipe plugins', function (): void {
         'palette_id' => null,
     ]);
     $device = Device::factory()->create(['device_model_id' => $deviceModel->id]);
-    $plugin = Plugin::factory()->create(['plugin_type' => 'recipe']);
+    $plugin = Plugin::factory()->create(['plugin_type' => 'recipe', 'data_strategy' => 'static', 'polling_url' => null]);
 
     $job = new GenerateScreenJob($device->id, $plugin->id, '<div>Test</div>');
     $job->handle();
@@ -113,4 +113,21 @@ test('it saves current_image_metadata for recipe plugins', function (): void {
         ->toHaveKeys(['width', 'height', 'rotation', 'palette_id', 'mime_type'])
         ->toMatchArray(['width' => 800, 'height' => 480, 'mime_type' => 'image/png'])
         ->and($plugin->data_payload_updated_at)->not->toBeNull();
+});
+
+test('it keeps the fetch time of a polling recipe\'s data', function (): void {
+    $device = Device::factory()->create();
+    $fetchedAt = now()->subMinutes(10)->startOfSecond();
+    $plugin = Plugin::factory()->create([
+        'plugin_type' => 'recipe',
+        'data_strategy' => 'polling',
+        'polling_url' => 'https://example.com/data.json',
+        'data_payload_updated_at' => $fetchedAt,
+    ]);
+
+    (new GenerateScreenJob($device->id, $plugin->id, '<div>Test</div>'))->handle();
+
+    $plugin->refresh();
+    expect($plugin->current_image)->not->toBeNull()
+        ->and($plugin->data_payload_updated_at->equalTo($fetchedAt))->toBeTrue();
 });

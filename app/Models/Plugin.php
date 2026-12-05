@@ -358,6 +358,26 @@ class Plugin extends Model
         return null;
     }
 
+    /**
+     * Timestamp attributes to store after rendering this plugin's image.
+     *
+     * A polling plugin's `data_payload_updated_at` records when its data was last fetched
+     * (set by {@see updateDataPayload()}), so a render leaves it alone: otherwise each render
+     * from the stored payload (e.g. for another device whose cached image doesn't match)
+     * would mark the data fresh, and it would never be polled again. Other plugins have no
+     * fetch, so their render time is what makes the cached image fresh.
+     *
+     * @return array{data_payload_updated_at?: DateTimeInterface}
+     */
+    public function renderedAttributes(): array
+    {
+        if ($this->data_strategy === 'polling' && filled($this->polling_url)) {
+            return [];
+        }
+
+        return ['data_payload_updated_at' => now()];
+    }
+
     public function isDataStale(): bool
     {
         $handlerStale = $this->handler()?->isDataStale($this);
