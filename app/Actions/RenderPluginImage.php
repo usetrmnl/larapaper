@@ -83,7 +83,7 @@ class RenderPluginImage
         $plugin->update([
             'current_image' => $imageUuid,
             'current_image_metadata' => ImageGenerationService::buildImageMetadataFromDevice($device, $textScaleLevel),
-            'data_payload_updated_at' => now(),
+            ...$plugin->renderedAttributes(),
         ]);
 
         ImageGenerationService::cleanupFolder();

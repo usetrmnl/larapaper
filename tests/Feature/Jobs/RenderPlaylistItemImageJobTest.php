@@ -104,3 +104,21 @@ test('warming re-renders a cached image made at another text scale', function ()
         ->not->toBe('cached-image-uuid')
         ->and($plugin->current_image_metadata['text_scale_level'])->toBe('large');
 });
+
+test('warming a polling recipe for another device keeps its data\'s fetch time', function (): void {
+    $item = playlistItemWithRecipe(cachedImage: 'other-device-image');
+    $fetchedAt = now()->subMinutes(10)->startOfSecond();
+    $item->plugin->update([
+        'data_strategy' => 'polling',
+        'polling_url' => 'https://example.com/data.json',
+        'data_payload_updated_at' => $fetchedAt,
+        'current_image_metadata' => ['width' => 1, 'height' => 1],
+    ]);
+
+    RenderPlaylistItemImageJob::dispatchSync($item->id, force: false);
+
+    $plugin = $item->plugin->refresh();
+    expect($plugin->current_image)->not->toBeNull()
+        ->not->toBe('other-device-image')
+        ->and($plugin->data_payload_updated_at->equalTo($fetchedAt))->toBeTrue();
+});
