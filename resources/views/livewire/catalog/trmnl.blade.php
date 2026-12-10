@@ -1,12 +1,10 @@
 <?php
 
-use App\Services\PluginImportService;
-use Illuminate\Support\Facades\Cache;
+use App\Services\RecipeCatalogService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Lazy;
 use Livewire\Component;
-use Stevebauman\Purify\Facades\Purify;
 
 new
 #[Lazy]
@@ -59,88 +57,47 @@ class extends Component
 
     private function loadRecipes(): void
     {
-        $sort = $this->resolvedSortBy();
-
         try {
-            $cacheKey = 'trmnl_recipes_'.$sort.'_page_'.$this->page;
-            $response = Cache::remember($cacheKey, 43200, function () use ($sort) {
-                $response = Http::timeout(10)->get(
-                    config('services.trmnl.base_url').'/recipes.json',
-                    [
-                        'sort-by' => $sort,
-                        'page' => $this->page,
-                    ]
-                );
-
-                if (! $response->successful()) {
-                    throw new RuntimeException('Failed to fetch TRMNL recipes');
-                }
-
-                return $response->json();
-            });
-
-            $data = $response['data'] ?? [];
-            $mapped = $this->mapRecipes($data);
-
-            if ($this->page === 1) {
-                $this->recipes = $mapped;
-            } else {
-                $this->recipes = array_merge($this->recipes, $mapped);
-            }
-
-            $this->hasMore = ! empty($response['next_page_url']);
+            $this->applyRecipePage(app(RecipeCatalogService::class)->trmnlRecipes(null, $this->resolvedSortBy(), $this->page));
         } catch (Throwable $e) {
             Log::error('TRMNL catalog load error: '.$e->getMessage());
-            if ($this->page === 1) {
-                $this->recipes = [];
-            }
-            $this->hasMore = false;
+            $this->resetRecipesAfterFailure();
         }
     }
 
     private function searchRecipes(string $term): void
     {
         $this->isSearching = true;
-        $sort = $this->resolvedSortBy();
 
         try {
-            $cacheKey = 'trmnl_recipes_search_'.md5($term).'_'.$sort.'_page_'.$this->page;
-            $response = Cache::remember($cacheKey, 300, function () use ($term, $sort) {
-                $response = Http::get(
-                    config('services.trmnl.base_url').'/recipes.json',
-                    [
-                        'search' => $term,
-                        'sort-by' => $sort,
-                        'page' => $this->page,
-                    ]
-                );
-
-                if (! $response->successful()) {
-                    throw new RuntimeException('Failed to search TRMNL recipes');
-                }
-
-                return $response->json();
-            });
-
-            $data = $response['data'] ?? [];
-            $mapped = $this->mapRecipes($data);
-
-            if ($this->page === 1) {
-                $this->recipes = $mapped;
-            } else {
-                $this->recipes = array_merge($this->recipes, $mapped);
-            }
-
-            $this->hasMore = ! empty($response['next_page_url']);
+            $this->applyRecipePage(app(RecipeCatalogService::class)->trmnlRecipes($term, $this->resolvedSortBy(), $this->page));
         } catch (Throwable $e) {
             Log::error('TRMNL catalog search error: '.$e->getMessage());
-            if ($this->page === 1) {
-                $this->recipes = [];
-            }
-            $this->hasMore = false;
+            $this->resetRecipesAfterFailure();
         } finally {
             $this->isSearching = false;
         }
+    }
+
+    /**
+     * @param  array{data: list<array<string, mixed>>, has_more: bool, total: int|null}  $result
+     */
+    private function applyRecipePage(array $result): void
+    {
+        $this->recipes = $this->page === 1
+            ? $result['data']
+            : array_merge($this->recipes, $result['data']);
+
+        $this->hasMore = $result['has_more'];
+    }
+
+    private function resetRecipesAfterFailure(): void
+    {
+        if ($this->page === 1) {
+            $this->recipes = [];
+        }
+
+        $this->hasMore = false;
     }
 
     public function loadMore(): void
@@ -186,23 +143,14 @@ class extends Component
         $this->searchRecipes($term);
     }
 
-    public function installPlugin(string $recipeId, PluginImportService $pluginImportService): void
+    public function installPlugin(string $recipeId, RecipeCatalogService $recipeCatalogService): void
     {
         abort_unless(auth()->user() !== null, 403);
 
         try {
-            $zipUrl = config('services.trmnl.base_url')."/api/plugin_settings/{$recipeId}/archive";
-
             $recipe = collect($this->recipes)->firstWhere('id', $recipeId);
 
-            $plugin = $pluginImportService->importFromUrl(
-                $zipUrl,
-                auth()->user(),
-                null,
-                config('services.trmnl.liquid_enabled') ? 'trmnl-liquid' : null,
-                $recipe['icon_url'] ?? null,
-                allowDuplicate: true
-            );
+            $plugin = $recipeCatalogService->installTrmnl($recipeId, auth()->user(), $recipe['icon_url'] ?? null);
 
             $this->dispatch('plugin-installed');
             Flux::toast(variant: 'success', text: "\"{$plugin->name}\" installed successfully.");
@@ -253,36 +201,12 @@ class extends Component
     }
 
     /**
-     * @param  array<int, array<string, mixed>>  $items
-     * @return array<int, array<string, mixed>>
-     */
-    private function mapRecipes(array $items): array
-    {
-        return collect($items)
-            ->map(fn (array $item) => $this->mapRecipe($item))
-            ->toArray();
-    }
-
-    /**
      * @param  array<string, mixed>  $item
      * @return array<string, mixed>
      */
     private function mapRecipe(array $item): array
     {
-        return [
-            'id' => $item['id'] ?? null,
-            'name' => $item['name'] ?? 'Untitled',
-            'icon_url' => $item['icon_url'] ?? null,
-            'screenshot_url' => $item['screenshot_url'] ?? null,
-            'author_bio' => Purify::clean(data_get($item, 'author_bio.description')),
-            'stats' => [
-                'installs' => data_get($item, 'stats.installs'),
-                'forks' => data_get($item, 'stats.forks'),
-            ],
-            'detail_url' => isset($item['id'])
-                ? config('services.trmnl.base_url').'/recipes/'.$item['id']
-                : null,
-        ];
+        return app(RecipeCatalogService::class)->mapTrmnlRecipe($item);
     }
 }; ?>
 

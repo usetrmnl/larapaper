@@ -35,7 +35,11 @@ new class extends Component
     <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
         <div class="mb-6 flex items-center justify-between">
             <h2 class="text-2xl font-semibold dark:text-gray-100">
-                API
+                @toggle('mcp')
+                    API &amp; MCP
+                @elsetoggle
+                    API
+                @endtoggle
                 <flux:badge size="sm" class="ml-2">Plugin</flux:badge>
             </h2>
         </div>
@@ -135,5 +139,62 @@ new class extends Component
                 </flux:text>
             </div>
         </div>
+
+        @toggle('mcp')
+            <div class="mt-10 max-w-2xl">
+                <h3 class="text-lg font-semibold dark:text-gray-100">MCP</h3>
+                <flux:callout variant="secondary" icon="cpu-chip" class="mt-4">
+                    <flux:callout.text>
+                        Connect AI clients such as Claude Code, Claude Desktop or Cursor to the
+                        <a href="https://modelcontextprotocol.io" target="_blank" class="underline"
+                            >Model Context Protocol</a>
+                        server to list, create, update and render your recipes and manage playlists.
+                    </flux:callout.text>
+                </flux:callout>
+
+                <div class="mt-4">
+                    <flux:field>
+                        <flux:label>MCP server URL</flux:label>
+                        <flux:input :value="url('/mcp')" class="font-mono" readonly copyable />
+                    </flux:field>
+                </div>
+
+                <div class="mt-4">
+                    <flux:label>Token</flux:label>
+                    <flux:text class="mt-2">
+                        Create a new
+                        <a href="{{ route('settings.api-tokens') }}" wire:navigate class="underline">API Token</a>
+                        with token type <strong>MCP</strong>. Other tokens are not accepted by the MCP server.
+                    </flux:text>
+                </div>
+
+                <div class="mt-4">
+                    <flux:label>Claude Code</flux:label>
+                    <div class="mt-2 overflow-x-auto font-mono text-sm">
+                        <pre>
+claude mcp add --transport http larapaper {{ url('/mcp') }} --header "Authorization: Bearer &lt;YOUR_MCP_TOKEN&gt;"</pre>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <flux:label>JSON configuration</flux:label>
+                    <div class="mt-2 overflow-x-auto font-mono text-sm">
+                        <pre>
+{
+  &#x22;mcpServers&#x22;: {
+    &#x22;larapaper&#x22;: {
+      &#x22;type&#x22;: &#x22;http&#x22;,
+      &#x22;url&#x22;: &#x22;{{ url('/mcp') }}&#x22;,
+      &#x22;headers&#x22;: {
+        &#x22;Authorization&#x22;: &#x22;Bearer &lt;YOUR_MCP_TOKEN&gt;&#x22;
+      }
+    }
+  }
+}
+                        </pre>
+                    </div>
+                </div>
+            </div>
+        @endtoggle
     </div>
 </div>

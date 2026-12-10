@@ -1,9 +1,12 @@
 <?php
 
 use App\Mcp\Servers\McpServer;
+use App\Mcp\Tools\CheckRecipeMarkupTool;
 use App\Mcp\Tools\CreateRecipeTool;
+use App\Mcp\Tools\DeleteRecipeTool;
 use App\Mcp\Tools\GetRecipeTool;
 use App\Mcp\Tools\ListRecipesTool;
+use App\Mcp\Tools\PatchRecipeMarkupTool;
 use App\Mcp\Tools\RenderRecipeTool;
 use App\Mcp\Tools\UpdateRecipeMarkupTool;
 use App\Mcp\Tools\UpdateRecipeSettingsTool;
@@ -352,6 +355,124 @@ test('update recipe settings rejects invalid framework versions', function (): v
         ->assertSee('Framework version must be at least 2.0.0.');
 });
 
+function recipeWithConfigurationTemplate(User $user, array $configuration = []): Plugin
+{
+    return Plugin::factory()->for($user)->create([
+        'configuration_template' => [
+            'custom_fields' => [
+                ['keyname' => 'api_key', 'field_type' => 'password', 'name' => 'API Key'],
+                ['keyname' => 'units', 'field_type' => 'select', 'name' => 'Units', 'options' => ['Metric', 'Imperial']],
+                ['keyname' => 'limit', 'field_type' => 'number', 'name' => 'Limit', 'optional' => true],
+                ['keyname' => 'show_icons', 'field_type' => 'boolean', 'name' => 'Show icons'],
+                [
+                    'keyname' => 'source',
+                    'field_type' => 'select',
+                    'name' => 'Source',
+                    'options' => [['Built-in' => 'builtin'], ['Custom' => 'custom']],
+                    'default' => 'builtin',
+                    'conditional_validation' => [['when' => 'custom', 'required' => 'custom_url']],
+                ],
+                ['keyname' => 'custom_url', 'field_type' => 'url', 'name' => 'Custom URL', 'optional' => true],
+            ],
+        ],
+        'configuration' => $configuration,
+    ]);
+}
+
+test('update recipe settings merges valid configuration values', function (): void {
+    $user = User::factory()->create();
+    $recipe = recipeWithConfigurationTemplate($user, ['api_key' => 'secret']);
+
+    McpServer::actingAs($user)
+        ->tool(UpdateRecipeSettingsTool::class, [
+            'id' => $recipe->id,
+            'configuration' => ['units' => 'Imperial', 'limit' => '5', 'show_icons' => 'true'],
+        ])
+        ->assertOk()
+        ->assertSee('"missing_required_configuration":[]', false);
+
+    expect($recipe->refresh()->configuration)->toBe([
+        'api_key' => 'secret',
+        'units' => 'imperial',
+        'limit' => 5,
+        'show_icons' => true,
+    ]);
+});
+
+test('update recipe settings rejects unknown keys and invalid options without saving', function (): void {
+    $user = User::factory()->create();
+    $recipe = recipeWithConfigurationTemplate($user, ['api_key' => 'secret', 'units' => 'metric']);
+
+    McpServer::actingAs($user)
+        ->tool(UpdateRecipeSettingsTool::class, [
+            'id' => $recipe->id,
+            'markup_language' => 'liquid',
+            'configuration' => ['units' => 'kelvin', 'colour' => 'red'],
+        ])
+        ->assertHasErrors()
+        ->assertSee('units: Invalid option "kelvin". Allowed values: metric, imperial.')
+        ->assertSee('colour: Unknown configuration field.')
+        ->assertSee('Ask the user for these values');
+
+    $recipe->refresh();
+
+    expect($recipe->configuration)->toBe(['api_key' => 'secret', 'units' => 'metric'])
+        ->and($recipe->markup_language)->not->toBe('liquid');
+});
+
+test('update recipe settings rejects configuration that leaves required fields empty', function (): void {
+    $user = User::factory()->create();
+    $recipe = recipeWithConfigurationTemplate($user);
+
+    McpServer::actingAs($user)
+        ->tool(UpdateRecipeSettingsTool::class, [
+            'id' => $recipe->id,
+            'configuration' => ['api_key' => 'secret'],
+        ])
+        ->assertHasErrors()
+        ->assertSee('units: Required.')
+        ->assertSee('Ask the user for these values; do not invent them.');
+
+    expect($recipe->refresh()->configuration)->toBe([]);
+});
+
+test('update recipe settings enforces conditionally required configuration fields', function (): void {
+    $user = User::factory()->create();
+    $recipe = recipeWithConfigurationTemplate($user, ['api_key' => 'secret', 'units' => 'metric']);
+
+    McpServer::actingAs($user)
+        ->tool(UpdateRecipeSettingsTool::class, [
+            'id' => $recipe->id,
+            'configuration' => ['source' => 'Custom'],
+        ])
+        ->assertHasErrors()
+        ->assertSee('custom_url: Required.');
+
+    McpServer::actingAs($user)
+        ->tool(UpdateRecipeSettingsTool::class, [
+            'id' => $recipe->id,
+            'configuration' => ['source' => 'custom', 'custom_url' => 'https://example.com/feed'],
+        ])
+        ->assertOk();
+
+    expect($recipe->refresh()->configuration)->toMatchArray([
+        'source' => 'custom',
+        'custom_url' => 'https://example.com/feed',
+    ]);
+});
+
+test('get recipe reports missing required configuration and masks passwords', function (): void {
+    $user = User::factory()->create();
+    $recipe = recipeWithConfigurationTemplate($user, ['api_key' => 'super-secret']);
+
+    McpServer::actingAs($user)
+        ->tool(GetRecipeTool::class, ['id' => $recipe->id])
+        ->assertOk()
+        ->assertSee('"missing_required_configuration":["units"]', false)
+        ->assertSee('********')
+        ->assertDontSee('super-secret');
+});
+
 test('render recipe returns ok when markup renders', function (): void {
     $user = User::factory()->create();
     $recipe = Plugin::factory()->for($user)->create([
@@ -379,6 +500,221 @@ test('render recipe returns an error message when liquid markup is invalid', fun
         ->assertSee('"ok":false')
         ->assertSee('error');
 });
+
+test('check recipe markup returns ok without html for valid liquid and blade markup', function (string $language, string $markup): void {
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for($user)->create([
+        'render_markup' => $markup,
+        'markup_language' => $language,
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(CheckRecipeMarkupTool::class, ['id' => $recipe->id])
+        ->assertOk()
+        ->assertSee('"ok":true', false)
+        ->assertSee('"size":"full"', false)
+        ->assertDontSee('<div', false);
+})->with([
+    'liquid' => ['liquid', '<div>{{ data.title }}</div>'],
+    'blade without execution' => ['blade', '<div>{{ throw new RuntimeException("should not run") }}</div>'],
+]);
+
+test('check recipe markup reports liquid syntax errors with line, layout, and excerpt', function (): void {
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for($user)->create([
+        'render_markup_shared' => "{% assign label = 'Hello' %}\n{% assign sub = 'World' %}",
+        'render_markup' => "<div class=\"layout\">\n  {% if %}\n</div>",
+        'markup_language' => 'liquid',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(CheckRecipeMarkupTool::class, ['id' => $recipe->id])
+        ->assertOk()
+        ->assertSee('"ok":false', false)
+        ->assertSee('"layout":"full"', false)
+        ->assertSee('"line":2', false)
+        ->assertSee('{% if %}')
+        ->assertDontSee('"html"', false);
+});
+
+test('check recipe markup reports blade parse and compiler errors and identifies shared column', function (): void {
+    $user = User::factory()->create();
+    $parseErrorRecipe = Plugin::factory()->for($user)->create([
+        'render_markup_shared' => "@php(\$a = )\n<div>shared</div>",
+        'render_markup' => '<div>Full</div>',
+        'markup_language' => 'blade',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(CheckRecipeMarkupTool::class, ['id' => $parseErrorRecipe->id])
+        ->assertOk()
+        ->assertSee('"ok":false', false)
+        ->assertSee('"layout":"shared"', false)
+        ->assertSee('"line":1', false)
+        ->assertSee('@php($a = )')
+        ->assertDontSee('"html"', false);
+
+    $compilerErrorRecipe = Plugin::factory()->for($user)->create([
+        'render_markup' => '<x-missing-test-component />',
+        'markup_language' => 'blade',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(CheckRecipeMarkupTool::class, ['id' => $compilerErrorRecipe->id])
+        ->assertOk()
+        ->assertSee('"ok":false', false)
+        ->assertSee('missing-test-component')
+        ->assertDontSee('"html"', false);
+});
+
+test('check recipe markup maps blade parse errors to source lines when components are used', function (): void {
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for($user)->create([
+        'render_markup' => "<x-trmnl::view>\n<x-trmnl::layout>\n<div>ok</div>\n</x-trmnl::layout>\n</x-trmnl::view>\n{{ \$broken( }}",
+        'markup_language' => 'blade',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(CheckRecipeMarkupTool::class, ['id' => $recipe->id])
+        ->assertOk()
+        ->assertSee('"ok":false', false)
+        ->assertSee('"layout":"full"', false)
+        ->assertSee('"line":6', false)
+        ->assertSee('> 6 | {{ $broken( }}', false);
+});
+
+test('check recipe markup fails blade markup when blade execution is disabled', function (): void {
+    config(['app.blade.allow_php_execution' => false]);
+
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for($user)->create([
+        'render_markup' => '<div>{{ $data["title"] ?? "" }}</div>',
+        'markup_language' => 'blade',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(CheckRecipeMarkupTool::class, ['id' => $recipe->id])
+        ->assertOk()
+        ->assertSee('"ok":false', false)
+        ->assertSee('Blade markup is disabled on this server');
+});
+
+test('patch recipe markup rejects an empty size layout that falls back to full', function (): void {
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for($user)->create([
+        'render_markup' => '<div>Full</div>',
+        'render_markup_half_horizontal' => null,
+        'markup_language' => 'liquid',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(PatchRecipeMarkupTool::class, [
+            'id' => $recipe->id,
+            'layout' => 'half_horizontal',
+            'old' => 'Full',
+            'new' => 'Half',
+        ])
+        ->assertHasErrors()
+        ->assertSee('falls back to full');
+
+    $recipe->refresh();
+
+    expect($recipe->render_markup)->toBe('<div>Full</div>')
+        ->and($recipe->render_markup_half_horizontal)->toBeNull();
+});
+
+test('patch recipe markup replaces a unique snippet, leaves other layouts alone, and returns syntax check', function (): void {
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for($user)->create([
+        'render_markup' => "<div class=\"layout\">\n  <span>21°C — {% if %}</span>\n</div>",
+        'render_markup_quadrant' => '<div>Keep quadrant</div>',
+        'markup_language' => 'liquid',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(PatchRecipeMarkupTool::class, [
+            'id' => $recipe->id,
+            'layout' => 'full',
+            'old' => '{% if %}',
+            'new' => '{% if true %}ok{% endif %}',
+        ])
+        ->assertOk()
+        ->assertSee('"layout":"full"', false)
+        ->assertSee('"check":{"ok":true,"size":"full"}', false);
+
+    $recipe->refresh();
+
+    expect($recipe->render_markup)->toBe("<div class=\"layout\">\n  <span>21°C — {% if true %}ok{% endif %}</span>\n</div>")
+        ->and($recipe->render_markup_quadrant)->toBe('<div>Keep quadrant</div>');
+});
+
+test('patch recipe markup returns syntax error details when markup is still invalid after patching', function (): void {
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for($user)->create([
+        'render_markup_shared' => '{% assign title = "Demo" %}',
+        'render_markup' => "<div>{{ title }}</div>\n{% if %}",
+        'markup_language' => 'liquid',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(PatchRecipeMarkupTool::class, [
+            'id' => $recipe->id,
+            'layout' => 'shared',
+            'old' => 'Demo',
+            'new' => 'Updated',
+        ])
+        ->assertOk()
+        ->assertSee('"ok":false', false)
+        ->assertSee('"layout":"full"', false)
+        ->assertSee('"line":2', false)
+        ->assertSee('{% if %}');
+
+    expect($recipe->refresh()->render_markup_shared)->toBe('{% assign title = "Updated" %}');
+});
+
+test('patch recipe markup can delete a snippet when new is empty', function (): void {
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for($user)->create([
+        'render_markup' => '<div>Keep</div><!-- remove -->',
+        'markup_language' => 'liquid',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(PatchRecipeMarkupTool::class, [
+            'id' => $recipe->id,
+            'layout' => 'full',
+            'old' => '<!-- remove -->',
+            'new' => '',
+        ])
+        ->assertOk()
+        ->assertSee('"ok":true', false);
+
+    expect($recipe->refresh()->render_markup)->toBe('<div>Keep</div>');
+});
+
+test('patch recipe markup rejects missing or repeated snippets without modifying the recipe', function (string $old, string $expectedError): void {
+    $user = User::factory()->create();
+    $original = '<span>item</span><span>item</span>';
+    $recipe = Plugin::factory()->for($user)->create([
+        'render_markup' => $original,
+        'markup_language' => 'liquid',
+    ]);
+
+    McpServer::actingAs($user)
+        ->tool(PatchRecipeMarkupTool::class, [
+            'id' => $recipe->id,
+            'layout' => 'full',
+            'old' => $old,
+            'new' => '<span>changed</span>',
+        ])
+        ->assertHasErrors()
+        ->assertSee($expectedError);
+
+    expect($recipe->refresh()->render_markup)->toBe($original);
+})->with([
+    'missing snippet' => ['<span>missing</span>', 'Snippet not found'],
+    'repeated snippet' => ['<span>item</span>', 'matched 2 times'],
+]);
 
 test('mcp endpoint rejects unauthenticated requests', function (): void {
     $this->postJson('/mcp', [
@@ -456,4 +792,40 @@ test('mcp endpoint accepts tokens with the mcp ability', function (): void {
             ],
         ],
     ])->assertOk();
+});
+
+test('delete recipe deletes the owners recipe', function (): void {
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for($user)->create(['name' => 'Old Recipe']);
+
+    McpServer::actingAs($user)
+        ->tool(DeleteRecipeTool::class, ['id' => $recipe->id])
+        ->assertOk()
+        ->assertSee('Old Recipe');
+
+    $this->assertModelMissing($recipe);
+});
+
+test('delete recipe returns an error for another users recipe', function (): void {
+    $user = User::factory()->create();
+    $recipe = Plugin::factory()->for(User::factory())->create();
+
+    McpServer::actingAs($user)
+        ->tool(DeleteRecipeTool::class, ['id' => $recipe->id])
+        ->assertHasErrors()
+        ->assertSee('Recipe not found.');
+
+    $this->assertModelExists($recipe);
+});
+
+test('delete recipe returns an error for native plugins', function (): void {
+    $user = User::factory()->create();
+    $plugin = Plugin::factory()->for($user)->imageWebhook()->create();
+
+    McpServer::actingAs($user)
+        ->tool(DeleteRecipeTool::class, ['id' => $plugin->id])
+        ->assertHasErrors()
+        ->assertSee('Recipe not found.');
+
+    $this->assertModelExists($plugin);
 });

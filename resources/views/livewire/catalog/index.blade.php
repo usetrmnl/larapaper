@@ -1,15 +1,9 @@
 <?php
 
-use App\Services\PluginImportService;
+use App\Services\RecipeCatalogService;
 use App\Settings\CatalogSettings;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Lazy;
 use Livewire\Component;
-use Stevebauman\Purify\Facades\Purify;
-use Symfony\Component\Yaml\Yaml;
 
 new
 #[Lazy]
@@ -57,81 +51,17 @@ class extends Component
 
     private function loadCatalogPlugins(): void
     {
-        $catalogUrl = config('app.catalog_url');
-
-        $this->catalogPlugins = Cache::remember('catalog_plugins', 43200, function () use ($catalogUrl) {
-            try {
-                $response = Http::timeout(10)->get($catalogUrl);
-                $catalogContent = $response->body();
-                $catalog = Yaml::parse($catalogContent);
-
-                $currentVersion = config('app.version');
-
-                return collect($catalog)
-                    ->filter(function ($plugin) use ($currentVersion) {
-                        // Check if Laravel compatibility is true
-                        if (! Arr::get($plugin, 'byos.byos_laravel.compatibility', false)) {
-                            return false;
-                        }
-
-                        // Check minimum version if specified
-                        $minVersion = Arr::get($plugin, 'byos.byos_laravel.min_version');
-                        if ($minVersion && $currentVersion && version_compare($currentVersion, $minVersion, '<')) {
-                            return false;
-                        }
-
-                        return true;
-                    })
-                    ->map(function ($plugin, $key) {
-                        return [
-                            'id' => $key,
-                            'name' => Arr::get($plugin, 'name', 'Unknown Plugin'),
-                            'description' => Purify::clean(Arr::get($plugin, 'author_bio.description')),
-                            'author' => Arr::get($plugin, 'author.name', 'Unknown Author'),
-                            'github' => Arr::get($plugin, 'author.github'),
-                            'license' => Arr::get($plugin, 'license'),
-                            'zip_url' => Arr::get($plugin, 'trmnlp.zip_url'),
-                            'zip_entry_path' => Arr::get($plugin, 'trmnlp.zip_entry_path'),
-                            'repo_url' => Arr::get($plugin, 'trmnlp.repo'),
-                            'logo_url' => Arr::get($plugin, 'logo_url'),
-                            'screenshot_url' => Arr::get($plugin, 'screenshot_url'),
-                            'learn_more_url' => Arr::get($plugin, 'author_bio.learn_more_url'),
-                            'preferred_renderer' => Arr::get($plugin, 'byos.byos_laravel.renderer'),
-                        ];
-                    })
-                    ->sortBy('name')
-                    ->toArray();
-            } catch (Exception $e) {
-                Log::error('Failed to load catalog from URL: '.$e->getMessage());
-
-                return [];
-            }
-        });
+        $this->catalogPlugins = app(RecipeCatalogService::class)->ossRecipes();
     }
 
-    public function installPlugin(string $pluginId, PluginImportService $pluginImportService): void
+    public function installPlugin(string $pluginId, RecipeCatalogService $recipeCatalogService): void
     {
         abort_unless(auth()->user() !== null, 403);
-
-        $plugin = collect($this->catalogPlugins)->firstWhere('id', $pluginId);
-
-        if (! $plugin || ! $plugin['zip_url']) {
-            Flux::toast(variant: 'danger', text: 'Plugin not found or no download URL available.');
-
-            return;
-        }
 
         $this->installingPlugin = $pluginId;
 
         try {
-            $importedPlugin = $pluginImportService->importFromUrl(
-                $plugin['zip_url'],
-                auth()->user(),
-                $plugin['zip_entry_path'] ?? null,
-                config('services.trmnl.liquid_enabled') ? $plugin['preferred_renderer'] : null,
-                $plugin['logo_url'] ?? null,
-                allowDuplicate: true
-            );
+            $importedPlugin = $recipeCatalogService->installOss($pluginId, auth()->user());
 
             $this->dispatch('plugin-installed');
             Flux::toast(variant: 'success', text: "\"{$importedPlugin->name}\" installed successfully.");

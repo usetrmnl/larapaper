@@ -4,6 +4,8 @@ namespace App\Mcp\Tools;
 
 use App\Mcp\Concerns\ResolvesUserRecipes;
 use App\Models\Plugin;
+use App\Support\CustomFieldConditions;
+use App\Support\CustomFieldValidator;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
@@ -12,7 +14,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Update recipe settings: render options, data strategy, and polling URL. Returns the webhook URL when strategy is webhook.')]
+#[Description('Update recipe settings: render options, data strategy, polling URL, and configuration values for the recipe\'s custom fields. Returns the webhook URL when strategy is webhook. Configuration is validated against the recipe\'s fields; if values are invalid or required ones are missing, nothing is saved and you must ask the user for them.')]
 class UpdateRecipeSettingsTool extends Tool
 {
     use ResolvesUserRecipes;
@@ -28,6 +30,7 @@ class UpdateRecipeSettingsTool extends Tool
             'polling_url' => 'nullable|string',
             'polling_verb' => 'nullable|string|in:get,post',
             'data_stale_minutes' => 'nullable|integer|min:1',
+            'configuration' => 'nullable|array',
         ]);
 
         $plugin = $this->findUserRecipeOrFail($request, $validated['id']);
@@ -50,6 +53,18 @@ class UpdateRecipeSettingsTool extends Tool
             }
         }
 
+        $configuration = null;
+
+        if (isset($validated['configuration'])) {
+            $configuration = $this->resolveConfiguration($plugin, $validated['configuration']);
+
+            if ($configuration instanceof Response) {
+                return $configuration;
+            }
+
+            $plugin->configuration = $configuration;
+        }
+
         $effectiveStrategy = $validated['data_strategy'] ?? $plugin->data_strategy;
         $effectivePollingUrl = array_key_exists('polling_url', $validated)
             ? $validated['polling_url']
@@ -69,6 +84,10 @@ class UpdateRecipeSettingsTool extends Tool
             'data_stale_minutes',
         ]);
 
+        if ($configuration !== null) {
+            $updates['configuration'] = $configuration;
+        }
+
         if ($updates === []) {
             return Response::error('No settings were provided to update.');
         }
@@ -77,6 +96,55 @@ class UpdateRecipeSettingsTool extends Tool
         $plugin->refresh();
 
         return Response::json($this->recipeSettingsPayload($plugin));
+    }
+
+    /**
+     * Merge the given values into the recipe's configuration, or return an error that lists every invalid or missing field.
+     *
+     * @param  array<array-key, mixed>  $input
+     * @return array<string, mixed>|Response
+     */
+    protected function resolveConfiguration(Plugin $plugin, array $input): array|Response
+    {
+        $fields = $this->recipeConfigurationFields($plugin);
+
+        if ($fields === []) {
+            return Response::error('This recipe has no configuration fields.');
+        }
+
+        ['values' => $values, 'errors' => $errors] = CustomFieldValidator::normalize($fields, $input);
+
+        $current = is_array($plugin->configuration) ? $plugin->configuration : [];
+        $merged = CustomFieldValidator::merge($current, $values);
+
+        $problems = [];
+
+        foreach ($errors as $key => $error) {
+            $problems[] = "- {$key}: {$error}";
+        }
+
+        foreach (CustomFieldValidator::missingRequired($fields, $merged) as $field) {
+            $key = CustomFieldConditions::fieldKey($field);
+
+            if (isset($errors[$key])) {
+                continue;
+            }
+
+            $problems[] = "- {$key}: Required. ".json_encode(
+                CustomFieldValidator::describeField($field, $fields, $merged),
+                JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+            );
+        }
+
+        if ($problems !== []) {
+            return Response::error(implode("\n", [
+                'The configuration is invalid. Nothing was saved.',
+                ...$problems,
+                'Ask the user for these values; do not invent them.',
+            ]));
+        }
+
+        return $merged;
     }
 
     public function schema(JsonSchema $schema): array
@@ -90,6 +158,7 @@ class UpdateRecipeSettingsTool extends Tool
             'polling_url' => $schema->string()->description('URL to poll when data strategy is polling.'),
             'polling_verb' => $schema->string()->description('HTTP verb for polling: get or post.'),
             'data_stale_minutes' => $schema->integer()->description('Minutes before polled data is considered stale.'),
+            'configuration' => $schema->object()->description('Configuration values keyed by field keyname, merged into the current configuration. Use get-recipe to see configuration_fields (types, options, required) and missing_required_configuration. Pass null to clear a value. Never guess secrets such as API keys: ask the user.'),
         ];
     }
 }

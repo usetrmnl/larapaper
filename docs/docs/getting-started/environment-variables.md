@@ -19,6 +19,10 @@ description: LaraPaper environment configuration reference.
 | `TRMNL_IMAGE_URL_TIMEOUT` | Display endpoint response timeout (seconds) | `30` |
 | `HTTP_CLIENT_TIMEOUT` | Outbound HTTP timeout when fetching recipe polling URLs (seconds) | `10` |
 | `APP_TIMEZONE` | PHP timezone (UTC recommended) | `UTC` |
+| `TOGGLE_AI_ASSISTANT` | Default for the [AI Assistant](/lab/ai-assistant) lab flag | `false` |
+| `AI_PROVIDER` | AI provider of the [AI Assistant](/lab/ai-assistant#configure-a-provider), e.g. `openrouter`, `openai`, `ollama`, `openai-compatible` | `openrouter` |
+| `AI_MODEL` | Model of the [AI Assistant](/lab/ai-assistant#choose-a-model). Empty uses the provider's default | `null` |
+| `OPENROUTER_API_KEY` | OpenRouter API key for the AI Assistant. Other providers use their own key and URL variables ([list](/lab/ai-assistant#configure-a-provider)) | `null` |
 | `TOGGLE_MCP` | Default for the MCP Server lab flag | `false` |
 | `TOGGLE_PRERENDER_PLAYLIST_ITEMS` | Default for the Pre-render playlist items lab flag | `false` |
 | `TOGGLE_PUPPETEER_PIPE` | Default for the [Chromium over a pipe](/lab/puppeteer-pipe) lab flag | `false` |

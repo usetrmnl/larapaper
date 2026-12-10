@@ -4,6 +4,8 @@ namespace App\Mcp\Concerns;
 
 use App\Models\Plugin;
 use App\Models\User;
+use App\Support\CustomFieldConditions;
+use App\Support\CustomFieldValidator;
 use Exception;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -174,6 +176,64 @@ trait ResolvesUserRecipes
         return [
             ...$this->recipeSummaryPayload($plugin),
             ...array_diff_key($this->recipeDataSettings($plugin), ['data_strategy' => true]),
+            ...$this->recipeConfigurationPayload($plugin),
+        ];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    protected function recipeConfigurationFields(Plugin $plugin): array
+    {
+        $fields = $plugin->configuration_template['custom_fields'] ?? null;
+
+        return is_array($fields) ? array_values(array_filter($fields, is_array(...))) : [];
+    }
+
+    /**
+     * Visible configuration fields with their current values, plus the keys of required fields that are still missing.
+     *
+     * @return array{configuration_fields?: list<array<string, mixed>>, missing_required_configuration?: list<string>}
+     */
+    protected function recipeConfigurationPayload(Plugin $plugin): array
+    {
+        $fields = $this->recipeConfigurationFields($plugin);
+
+        if ($fields === []) {
+            return [];
+        }
+
+        $configuration = is_array($plugin->configuration) ? $plugin->configuration : [];
+        $configurationFields = [];
+
+        foreach ($fields as $field) {
+            $fieldType = $field['field_type'] ?? null;
+            $fieldKey = CustomFieldConditions::fieldKey($field);
+
+            if ($fieldKey === null
+                || in_array($fieldType, CustomFieldValidator::DISPLAY_ONLY_FIELD_TYPES, true)
+                || ! CustomFieldConditions::isVisible($field, $fields, $configuration)) {
+                continue;
+            }
+
+            $value = $configuration[$fieldKey] ?? null;
+
+            if ($fieldType === 'password' && ! in_array($value, [null, ''], true)) {
+                $value = '********';
+            }
+
+            $configurationFields[] = [
+                ...CustomFieldValidator::describeField($field, $fields, $configuration),
+                'value' => $value,
+            ];
+        }
+
+        return [
+            'configuration_fields' => $configurationFields,
+            'missing_required_configuration' => array_values(array_map(
+                CustomFieldConditions::fieldKey(...),
+                CustomFieldValidator::missingRequired($fields, $configuration),
+            )),
         ];
     }
 }

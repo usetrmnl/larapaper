@@ -111,6 +111,7 @@ export default defineConfig({
       collapsible: true,
       children: [
         { title: 'Experimental features', path: '/lab', icon: 'flask-conical' },
+        { title: 'AI Assistant', path: '/lab/ai-assistant', icon: 'sparkles' },
         { title: 'MCP Server', path: '/lab/mcp', icon: 'bot' },
         { title: 'Pre-render playlist items', path: '/lab/prerender-playlist-items', icon: 'image' },
         { title: 'Chromium over a pipe', path: '/lab/puppeteer-pipe', icon: 'cable' },

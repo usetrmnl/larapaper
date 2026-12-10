@@ -1,5 +1,6 @@
 <?php
 
+use App\Ai\Agents\AssistantAgent;
 use App\Models\Plugin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,20 @@ Route::middleware(['auth'])->group(function () {
     Route::livewire('plugins/type/{type}', 'plugins.type')->name('plugins.type');
     Route::livewire('plugins/type/{type}/{plugin}', 'plugins.type-instance')->name('plugins.type-instance');
     Route::livewire('playlists', 'playlists.index')->name('playlists.index');
+
+    Route::middleware('toggle:ai-assistant')->prefix('assistant')->name('assistant.')->group(function () {
+        Route::get('/', function (Request $request) {
+            $conversationId = AssistantAgent::make()->continueLastConversation($request->user())->currentConversation();
+
+            return $conversationId
+                ? to_route('assistant.show', $conversationId)
+                : to_route('assistant.create');
+        })->name('index');
+
+        Route::livewire('conversations', 'assistant.conversations')->name('conversations');
+        Route::livewire('new', 'assistant.show')->name('create');
+        Route::livewire('{conversation}', 'assistant.show')->name('show');
+    });
 
     // trmnlp redirects to /account after login
     Route::redirect('/account', '/settings/api-tokens');

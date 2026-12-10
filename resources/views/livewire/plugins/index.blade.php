@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use OffloadProject\Toggle\Facades\Toggle;
 
 new class extends Component
 {
@@ -36,7 +37,7 @@ new class extends Component
     {
         $docs = [
             ['name' => 'Markup', 'flux_icon_name' => 'code-bracket', 'detail_view_url' => route('plugins.markup')],
-            ['name' => 'API', 'flux_icon_name' => 'braces', 'detail_view_url' => route('plugins.api')],
+            ['name' => Toggle::active('mcp') ? 'API & MCP' : 'API', 'flux_icon_name' => 'braces', 'detail_view_url' => route('plugins.api')],
         ];
 
         $registered = [];

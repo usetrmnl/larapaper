@@ -74,6 +74,7 @@ return [
     */
 
     'flags' => [
+        'ai-assistant' => env('TOGGLE_AI_ASSISTANT', false),
         'mcp' => env('TOGGLE_MCP', false),
         'prerender-playlist-items' => env('TOGGLE_PRERENDER_PLAYLIST_ITEMS', false),
         'puppeteer-pipe' => env('TOGGLE_PUPPETEER_PIPE', false),
@@ -91,6 +92,10 @@ return [
     */
 
     'experiments' => [
+        'ai-assistant' => [
+            'title' => 'AI Assistant',
+            'description' => 'Chat with an assistant that can list, create, update and render your recipes. Requires an AI provider API key (OpenRouter by default).',
+        ],
         'mcp' => [
             'title' => 'MCP Server',
             'description' => 'Expose a Model Context Protocol server so AI tools can list, create, update, and render your recipes. Requires an MCP API token.',

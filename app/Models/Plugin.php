@@ -11,7 +11,7 @@ use App\Plugins\PluginRegistry;
 use App\Services\Plugin\Parsers\ResponseParserRegistry;
 use App\Services\Plugin\Transform\TransformException;
 use App\Services\Plugin\Transform\TransformService;
-use App\Support\CustomFieldConditions;
+use App\Support\CustomFieldValidator;
 use App\Support\UserBladeExecution;
 use Carbon\Carbon;
 use Closure;
@@ -306,26 +306,7 @@ class Plugin extends Model
 
         $configuration = is_array($this->configuration) ? $this->configuration : [];
 
-        foreach ($fields as $field) {
-            if (! is_array($field) || ! CustomFieldConditions::isRequired($field, $fields, $configuration)) {
-                continue;
-            }
-
-            $fieldKey = CustomFieldConditions::fieldKey($field);
-
-            if ($fieldKey === null) {
-                continue;
-            }
-
-            $currentValue = $configuration[$fieldKey] ?? null;
-
-            // If the field has a default value and no current value is set, it's not missing
-            if (in_array($currentValue, [null, '', []], true) && ! isset($field['default'])) {
-                return true;
-            }
-        }
-
-        return false;
+        return CustomFieldValidator::missingRequired($fields, $configuration) !== [];
     }
 
     /**
@@ -1086,10 +1067,7 @@ class Plugin extends Model
                 } else {
                     $environment = PluginLiquidEnvironment::make();
 
-                    // The trmnl-liquid-laravel package parses TRMNL syntax itself; the previous renderer needs preprocessing.
-                    $processedMarkup = PluginLiquidEnvironment::usesTrmnlLiquidPackage()
-                        ? $markup
-                        : $this->applyLiquidReplacements($markup);
+                    $processedMarkup = $this->prepareLiquidMarkup($markup);
 
                     $template = $environment->parseString($processedMarkup);
                     $liquidContext = $environment->newRenderContext(data: $context);
@@ -1236,6 +1214,13 @@ class Plugin extends Model
         return $container->innerHTML;
     }
 
+    public function prepareLiquidMarkup(string $markup): string
+    {
+        return PluginLiquidEnvironment::usesTrmnlLiquidPackage()
+            ? $markup
+            : $this->applyLiquidReplacements($markup);
+    }
+
     /**
      * Get the appropriate markup for a given size, including shared prepending logic
      *
@@ -1246,16 +1231,34 @@ class Plugin extends Model
      */
     public function getMarkupForSize(string $size): ?string
     {
-        $markup = match ($size) {
-            'half_horizontal' => $this->render_markup_half_horizontal ?: $this->render_markup,
-            'half_vertical' => $this->render_markup_half_vertical ?: $this->render_markup,
-            'quadrant' => $this->render_markup_quadrant ?: $this->render_markup,
-            default => $this->render_markup,
-        };
-
-        $parts = array_filter([$this->render_markup_shared, $markup], fn (?string $part): bool => filled($part));
+        $parts = $this->getMarkupPartsForSize($size);
 
         return $parts === [] ? null : implode("\n", $parts);
+    }
+
+    /**
+     * Get the filled markup parts for a size, in render order: shared first, then the layout the size resolves to.
+     *
+     * @return array<string, string> Keyed by layout name (shared, full, half_horizontal, half_vertical, quadrant).
+     */
+    public function getMarkupPartsForSize(string $size): array
+    {
+        $sizeSpecificMarkup = match ($size) {
+            'half_horizontal' => $this->render_markup_half_horizontal,
+            'half_vertical' => $this->render_markup_half_vertical,
+            'quadrant' => $this->render_markup_quadrant,
+            default => null,
+        };
+
+        $parts = ['shared' => $this->render_markup_shared];
+
+        if (filled($sizeSpecificMarkup)) {
+            $parts[$size] = $sizeSpecificMarkup;
+        } else {
+            $parts['full'] = $this->render_markup;
+        }
+
+        return array_filter($parts, fn (?string $part): bool => filled($part));
     }
 
     public function getPreviewMashupLayoutForSize(string $size): string

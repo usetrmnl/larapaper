@@ -13,6 +13,16 @@
         </a>
 
         <flux:navbar class="-mb-px max-lg:hidden">
+            @toggle('ai-assistant')
+                <flux:tooltip content="AI Assistant">
+                    <flux:navbar.item
+                        icon="sparkles"
+                        href="{{ route('assistant.index') }}"
+                        wire:navigate
+                        :current="request()->routeIs('assistant.*')"
+                    />
+                </flux:tooltip>
+            @endtoggle
             <flux:navbar.item
                 icon="layout-grid"
                 href="{{ route('dashboard') }}"
@@ -35,7 +45,7 @@
                 wire:navigate
                 :current="request()->routeIs(['plugins.index', 'plugins.markup', 'plugins.api', 'plugins.recipe'])"
             >
-                Plugins &amp; Recipes
+                Plugins
             </flux:navbar.item>
             <flux:navbar.item
                 icon="play"
@@ -127,6 +137,17 @@
 
         <flux:navlist variant="outline">
             <flux:navlist.group heading="Menu">
+                @toggle('ai-assistant')
+                    <flux:navlist.item
+                        icon="sparkles"
+                        href="{{ route('assistant.index') }}"
+                        wire:navigate
+                        :current="request()->routeIs('assistant.*')"
+                        class="m-2"
+                    >
+                        AI Assistant
+                    </flux:navlist.item>
+                @endtoggle
                 <flux:navlist.item
                     icon="layout-grid"
                     href="{{ route('dashboard') }}"

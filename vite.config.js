@@ -31,6 +31,11 @@ export default defineConfig({
                         id.includes('@fsegurai/codemirror-theme-github-light')) {
                         return 'codemirror';
                     }
+
+                    // Create a separate chunk for the AI Assistant's markdown rendering
+                    if (id.includes('markdown-it') || id.includes('highlight.js')) {
+                        return 'assistant';
+                    }
                 }
             }
         }

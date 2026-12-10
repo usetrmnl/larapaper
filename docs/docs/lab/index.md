@@ -11,6 +11,11 @@ Open **Settings → Lab** from the beaker item in the user menu. Only the **firs
 
 ## Current experiments
 
+::: card "AI Assistant" icon:sparkles
+Chat with an assistant that can list, create, update and render your recipes and manage your playlists. Requires an AI provider API key (OpenRouter by default) or a self-hosted model.
+::: button "AI Assistant" /lab/ai-assistant
+:::
+
 ::: card "MCP Server" icon:bot
 Expose a Model Context Protocol server so AI tools can list, create, update, and render your recipes. Requires an MCP API token.
 ::: button "MCP Server" /lab/mcp
@@ -32,4 +37,4 @@ Start Chromium for local renders over a pipe instead of a WebSocket, so it exits
 2. Go to **Settings → Lab**.
 3. Toggle the experiment on.
 
-You can also set lab defaults in `.env` (for example `TOGGLE_MCP=true`, `TOGGLE_PRERENDER_PLAYLIST_ITEMS=true` or `TOGGLE_PUPPETEER_PIPE=true`). See [Environment variables](/getting-started/environment-variables).
+You can also set lab defaults in `.env` (for example `TOGGLE_AI_ASSISTANT=true`, `TOGGLE_MCP=true`, `TOGGLE_PRERENDER_PLAYLIST_ITEMS=true` or `TOGGLE_PUPPETEER_PIPE=true`). See [Environment variables](/getting-started/environment-variables).

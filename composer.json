@@ -21,6 +21,7 @@
         "bnussbau/trmnl-liquid-laravel": "^0.1",
         "hammerstone/sidecar": "^0.8.0",
         "keepsuit/laravel-liquid": "^0.7",
+        "laravel/ai": "^1.6",
         "laravel/fortify": "^1.37",
         "laravel/framework": "^13.0",
         "laravel/mcp": "^1.0",

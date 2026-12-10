@@ -47,11 +47,13 @@ Node-based MCP clients can fail against local HTTPS. Prefer the public `https://
 | `list-recipes` | List recipes you own (id, name, browser URL, data strategy). |
 | `get-recipe` | Full details: markup, render settings, data payload. |
 | `create-recipe` | Create a recipe. Optional Blade/Liquid, polling/webhook/static, polling URL. Returns id and editor URL. |
-| `update-recipe-markup` | Update `full`, `half_horizontal`, `half_vertical`, `quadrant`, or `shared` markup. |
+| `check-recipe-markup` | Check Liquid or Blade syntax for a layout without rendering HTML. Returns the error, layout, line, and excerpt on failure. |
+| `patch-recipe-markup` | Replace one exact snippet in a layout (`full`, `half_horizontal`, `half_vertical`, `quadrant`, or `shared`) and run a syntax check. |
+| `update-recipe-markup` | Replace one or more full layout markups (`full`, `half_horizontal`, `half_vertical`, `quadrant`, or `shared`). |
 | `update-recipe-settings` | Data strategy, framework version, polling. Returns a webhook URL when strategy is webhook. |
 | `render-recipe` | Render a layout size (`full` by default). Returns HTML, or a compile error to fix. |
 
-Typical loop: `list-recipes` or `get-recipe` → `render-recipe` → `update-recipe-markup` / `update-recipe-settings` → render again. Use `create-recipe` when you need a new recipe.
+Typical loop: `list-recipes` or `get-recipe` → `check-recipe-markup` → `patch-recipe-markup` (or `update-recipe-markup` for full rewrites / `update-recipe-settings`) → `render-recipe` once syntax passes. Use `create-recipe` when you need a new recipe.
 
 ## Example
 
