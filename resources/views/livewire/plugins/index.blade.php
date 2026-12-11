@@ -1,10 +1,12 @@
 <?php
 
 use App\Console\Commands\ExampleRecipesSeederCommand;
+use App\Models\Plugin;
 use App\Plugins\PluginRegistry;
 use App\Services\Plugin\Transform\TransformService;
 use App\Services\PluginImportService;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -26,13 +28,9 @@ new class extends Component
 
     public $polling_body;
 
-    public array $plugins;
-
     public $zipFile;
 
     public string $sortBy = 'date_asc';
-
-    public array $native_plugins = [];
 
     protected function nativePlugins(): array
     {
@@ -67,18 +65,33 @@ new class extends Component
         'polling_body' => 'nullable|string',
     ];
 
-    public function refreshPlugins(): void
+    /**
+     * Card data for the overview grid. Computed so it stays out of the Livewire snapshot.
+     *
+     * @return array<int, array{id?: int, name: string, icon_url?: ?string, flux_icon_name?: ?string, detail_view_url?: string, created_at?: ?string}>
+     */
+    #[Computed]
+    public function plugins(): array
     {
         // Only show recipe plugins in the main list (image_webhook has its own management page)
         $userPlugins = auth()->user()?->plugins()
             ->where('plugin_type', 'recipe')
-            ->get()
-            ->makeHidden(['render_markup', 'data_payload'])
-            ->toArray();
-        $allPlugins = array_merge($this->nativePlugins(), $userPlugins ?? []);
-        $allPlugins = array_values($allPlugins);
-        $allPlugins = $this->sortPlugins($allPlugins);
-        $this->plugins = $allPlugins;
+            ->get(['id', 'name', 'icon_url', 'flux_icon_name', 'created_at'])
+            ->map(fn (Plugin $plugin): array => [
+                'id' => $plugin->id,
+                'name' => $plugin->name,
+                'icon_url' => $plugin->icon_url,
+                'flux_icon_name' => $plugin->flux_icon_name,
+                'created_at' => $plugin->created_at?->toISOString(),
+            ])
+            ->all();
+
+        return $this->sortPlugins(array_merge($this->nativePlugins(), $userPlugins ?? []));
+    }
+
+    public function refreshPlugins(): void
+    {
+        unset($this->plugins);
     }
 
     protected function sortPlugins(array $plugins): array
@@ -118,11 +131,6 @@ new class extends Component
         }
 
         return $pluginsToSort;
-    }
-
-    public function mount(): void
-    {
-        $this->refreshPlugins();
     }
 
     public function updatedSortBy(): void
