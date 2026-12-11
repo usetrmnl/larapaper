@@ -5,241 +5,157 @@
   </picture>
 </p>
 
-## LaraPaper (PHP/Laravel)
+<p align="center">
+  <strong>Self-hosted TRMNL server (BYOS) built with Laravel.</strong><br />
+  Manage TRMNL and e-paper displays, import community recipes, run local plugins, and keep your data on your own network.
+</p>
 
-[![tests](https://github.com/usetrmnl/larapaper/actions/workflows/test.yml/badge.svg)](https://github.com/usetrmnl/larapaper/actions/workflows/test.yml)
+<p align="center">
+  <a href="https://usetrmnl.github.io/larapaper/"><strong>Documentation</strong></a> ·
+  <a href="https://usetrmnl.github.io/larapaper/getting-started/installation/">Quick Start</a> ·
+  <a href="https://usetrmnl.github.io/larapaper/getting-started/home-assistant/">Home Assistant App</a> ·
+  <a href="https://bnussbau.github.io/trmnl-recipe-catalog/">OSS Recipe Catalog</a> ·
+  <a href="https://github.com/usetrmnl/larapaper/issues/47">Community Survey</a>
+</p>
 
-<a href="https://trendshift.io/repositories/22936?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-22936" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/22936/daily?language=PHP" alt="usetrmnl%2Flarapaper | Trendshift" width="250" height="55"/></a>
+<p align="center">
+  <a href="https://github.com/usetrmnl/larapaper/actions/workflows/test.yml"><img src="https://github.com/usetrmnl/larapaper/actions/workflows/test.yml/badge.svg" alt="Tests" /></a>
+  <a href="https://github.com/usetrmnl/larapaper/blob/main/LICENSE.md"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+</p>
 
-LaraPaper is a self-hostable implementation of a TRMNL server (BYOS), built with Laravel.
-It allows you to manage TRMNL-compatible devices, generate screens using **native plugins** (Screens API, Screenshot, Image Webhook), **recipes** (300+ from the [OSS community catalog](https://bnussbau.github.io/trmnl-recipe-catalog/), 1000+ from the [TRMNL catalog](https://trmnl.com/recipes), or your own), or the **API**, and can also act as a **proxy** for the native cloud service (Core). With over 400k downloads and 400+ stars, it’s the most popular community-driven BYOS.
+<p align="center">
+  <a href="https://trendshift.io/repositories/22936?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-22936" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/22936/daily?language=PHP" alt="usetrmnl/larapaper | Trendshift" width="250" height="55" /></a>
+</p>
 
-![Screenshot](README_byos-screenshot.png)
-![Screenshot](README_byos-screenshot-dark.png)
+With over **600k downloads** and **400+ stars**, LaraPaper is the most popular community-driven BYOS (Bring Your Own Server) for TRMNL. Run it on a Raspberry Pi, NAS, VPS, or as Home Assistant App, to power a single screen in your hallway or an entire fleet of e-paper displays.
 
-* 👉 [more Screenshots](screenshots/SCREENSHOTS.md)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="README_byos-screenshot-dark.png" />
+    <img src="README_byos-screenshot.png" alt="LaraPaper dashboard" />
+  </picture>
+</p>
 
-### Key Features
+<p align="center">
+  👉 <a href="screenshots/SCREENSHOTS.md">More screenshots</a> · <a href="https://usetrmnl.github.io/larapaper/">Explore the full documentation</a>
+</p>
 
-* 📡 Device Information – Display battery status, WiFi strength, firmware version, and more.
-* 🔍 Auto-Join – Automatically detects and adds devices from your local network.
-* 🖥️ Screen Generation – Supports Plugins (including Mashups), Recipes, API, Screenshot, Image Webhook, Markup, or updates via Code.
-  * Support for TRMNL [Design Framework](https://trmnl.com/framework)
-  * Compatible open-source recipes are available in the [community catalog](https://bnussbau.github.io/trmnl-recipe-catalog/)
-  * Import from the [TRMNL community recipe catalog](https://trmnl.com/recipes)
-  * Supported Devices
-    * TRMNL OG (1-bit & 2-bit, BRWY), TRMNL X
-    * SeeedStudio TRMNL 7,5" (OG) DIY Kit
-    * Seeed Studio (XIAO 7.5" ePaper Panel)
-    * reTerminal E1001 Monochrome ePaper Display
-    * Custom ESP32 with TRMNL firmware
-    * E-Reader Devices
-      * KOReader ([trmnl-koreader](https://github.com/usetrmnl/trmnl-koreader))
-      * Kindle ([trmnl-kindle](https://github.com/usetrmnl/larapaper/pull/27))
-      * Nook ([trmnl-nook](https://github.com/usetrmnl/trmnl-nook))
-      * Kobo ([trmnl-kobo](https://github.com/usetrmnl/trmnl-kobo))
-    * Android Devices with [trmnl-android](https://github.com/usetrmnl/trmnl-android)
-    * Raspberry Pi (HDMI output) [trmnl-display](https://github.com/usetrmnl/trmnl-display)
-* 🔄 TRMNL API Proxy – Can act as a proxy for the native cloud service (requires TRMNL Developer Edition).
-    * This enables a hybrid setup – for example, you can update your custom Train Monitor every 5 minutes in the morning, while displaying native TRMNL plugins throughout the day.
-* 🌙 Dark Mode – Switch between light and dark mode.
-* 🐳 Deployment – Dockerized setup for easier hosting (Dockerfile, docker-compose).
-* 💾 Flexible Database configuration – uses SQLite by default, also compatible with MySQL or PostgreSQL 
-* 🛠️ Devcontainer support for easier development.
+## Supported Hardware
+
+LaraPaper ships with **60+ pre-configured device models** synced from the TRMNL Models API ([database/data/models.json](database/data/models.json)) and supports custom Device Models for any resolution or color palette:
+
+- **TRMNL** — TRMNL OG (1-bit, 2-bit, B/W/R/Y), TRMNL X (4-bit), TRMNL Frame
+- **DIY & e-Paper Kits** — Seeed Studio TRMNL 7.5" DIY Kit & XIAO 7.5" ePaper Panel, reTerminal E1001 / E1002 (6-color) / E1003 / E1004 & Seeed Sticky, Waveshare (4.26", 5.83", 7.5" B/W, B/W/R, B/W/R/Y), Inkplate (5.2, 6 Plus, 6COLOR, 10, 13 Spectra), Inky Impression (7.3", 13.3"), M5PaperS3, Xteink X3 & X4, custom ESP32 with TRMNL firmware
+- **E-Readers & Mobile** — Amazon Kindle (Paperwhite, Voyage, Oasis, Scribe, 2024 — [trmnl-kindle](https://github.com/usetrmnl/larapaper/pull/27)), Kobo (Libra 2, Libra Color, Clara 2E, Sage, Forma, Aura, Glo, Touch — [trmnl-kobo](https://github.com/usetrmnl/trmnl-kobo)), Onyx BOOX (Palma, Poke 5, Go 7, Go 10.3 Lumi, Nova Air C), Nook Simple Touch ([trmnl-nook](https://github.com/usetrmnl/trmnl-nook)), reMarkable 2, KOReader ([trmnl-koreader](https://github.com/usetrmnl/trmnl-koreader)), Android ([trmnl-android](https://github.com/usetrmnl/trmnl-android))
+- **Displays & Specialized Panels** — Raspberry Pi HDMI ([trmnl-display](https://github.com/usetrmnl/trmnl-display)) & Touch 2, Generic 16:9 displays, Joan 6 / 6 Pro / 13, TCL NxtPaper 14, Playdate, plus custom Device Models for any screen size or palette
 
 ![Devices](README_byos-devices.jpeg)
 
-### Support ❤️
-This repo is maintained voluntarily by [@bnussbau](https://github.com/bnussbau).
+## What LaraPaper Can Do
 
-### Hosting
+### Screens, Recipes & Playlists
+- **1,000+ Ready-to-Use Recipes** — Import from the [TRMNL Recipe Catalog](https://trmnl.com/recipes) (1,000+ recipes) or the [OSS Community Catalog](https://bnussbau.github.io/trmnl-recipe-catalog/) (300+ recipes) right inside the web UI, or author your own in **Liquid** or **Laravel Blade**.
+- **Native Plugins** — Capture any webpage with the **Screenshot** plugin, push pre-rendered PNG/BMP images via **Image Webhook**, edit screens directly with **Markup**, update via the **Screens API**, or serve screens through a **Display Alias**.
+- **Playlists & Mashups** — Create multiple playlists per device with weekday and time-window schedules and combine multiple plugins on one screen using Mashups.
 
-Run everywhere, where Docker is supported: Raspberry Pi, VPS, NAS, Container Cloud Service (Cloud Run, ...).
-For production use, generate a new APP_KEY (`php artisan key:generate --show`) and set the environment variable `APP_KEY=`, including the `base64` prefix. Signup closes after the first account (single-user mode). Only enable multi-user registration in trusted environments (see section Environment Variables).
+### TRMNL Design Framework
+- **Optimized for e-Paper** — Full support for the [TRMNL Design Framework](https://trmnl.com/framework) (including per-recipe version selection and custom asset mirrors). Get pixel typography, responsive layouts, dithering, and built-in Maps and Graphs components, optimized for e-paper displays.
 
-#### Docker Compose
-Docker Compose file located at: [docker/prod/docker-compose.yml](docker/prod/docker-compose.yml).
+### TRMNL Liquid Templating
+- **Battle-Tested Compatibility** — Powered by an optimized Liquid templating engine, tested against the top 100 and 50 most recently published community recipes. It is also available as an open-source package: [bnussbau/trmnl-liquid-laravel](https://github.com/bnussbau/trmnl-liquid-laravel).
 
-##### Backup Database
-```sh
-docker ps #find container id of larapaper container
-docker cp {{CONTAINER_ID}}:/var/www/html/database/storage/database.sqlite database_backup.sqlite
-```
+### Flexible Data & Transforms
+- **Polling, Webhooks & Feeds** — Fetch single or multiple URLs (`GET`/`POST`, JSON, XML/RSS, and iCal calendars) with cached-data fallback on timeout, or push updates via webhooks (`replace`, `deep_merge`, `stream`).
+- **Transform ("Serverless") Scripts** — Reshape data or generate dynamic payloads with a transform function before rendering. Run JavaScript locally inside a sandboxed Node.js runtime (`TRANSFORM_PROVIDER=local`), or enable PHP, JavaScript, Python, and Ruby via [byos-transform-runner](https://github.com/bnussbau/byos-transform-runner).
 
-##### Updating via Docker Compose
-```sh
-docker compose pull
-docker compose down
-docker compose up -d
-```
+### Device Fleet & Telemetry
+- **Auto-Join & Live Diagnostics** — Automatically detect and onboard devices on your local network, and inspect battery voltage, Wi-Fi signal strength, firmware version, temperature/humidity sensors, and device logs.
+- **Fine-Grained Device Controls** — Configure sleep windows with custom sleep screens, **Holiday / Pause mode** (up to 30 days with 24-hour battery pings), Device Mirroring, smart image caching, and OTA firmware updates for TRMNL devices.
 
-#### VPS
-If you’re using a VPS (e.g., Hetzner) and prefer an alternative to native Docker, you can install Dokploy and deploy LaraPaper using the integrated [Template](https://templates.dokploy.com/?q=LaraPaper).
-It’s a quick way to get started without having to manually manage Docker setup.
+### Security, Modern UI & AI Lab
+- **Clean Web Interface** — Responsive light and dark mode built with Laravel, Livewire, and Flux UI.
+- **Auth Safety** — Single-user by default with support for **Passkeys** and Sanctum API tokens.
+- **Lab Experiments** — Try upcoming features like the built-in **MCP Server** and more.
 
-#### PikaPods
-You can vote for LaraPaper to be included as PikaPods Template here: [feedback.pikapods.com](https://feedback.pikapods.com/posts/842/add-app-trmnl-byos-laravel)
+## Built for the TRMNL Ecosystem
 
-#### Umbrel
-Umbrel is supported through a community store, [see](http://github.com/bnussbau/umbrel-store).
+LaraPaper fits naturally alongside official TRMNL tools and community integrations:
 
-#### Home Assistant
-Run LaraPaper as the **LaraPaper (BYOS)** add-on. See [Home Assistant](https://usetrmnl.github.io/larapaper/getting-started/home-assistant/) and [usetrmnl/trmnl-home-assistant](https://github.com/usetrmnl/trmnl-home-assistant).
+- **`trmnlp` CLI** — Develop and version recipes locally with `trmnlp` and push/pull recipe archives directly against your LaraPaper server.
+- **TRMNL Companion** — Compatible with the TRMNL Companion app for pushing webhook data (JSON and MessagePack supported).
+- **Home Assistant App** — Available as the official **LaraPaper (BYOS)** Home Assistant app/add-on ([usetrmnl/trmnl-home-assistant](https://github.com/usetrmnl/trmnl-home-assistant)) with Home Assistant ingress and backups, plus compatibility with [homeassistant-trmnl-battery](https://github.com/Beat2er/homeassistant-trmnl-battery).
+- **TRMNL Models API & Color Palettes** — Automatically syncs 60+ device models and color palettes (1-bit, 2-bit, 4-bit grayscale, B/W/R/Y, multi-color e-paper) from the TRMNL API, while letting you define custom models and palettes for any display.
+- **Hybrid Cloud Proxy** — Proxy the native TRMNL cloud service (requires TRMNL Developer Edition) to combine fast local updates — like a 5-minute morning train monitor — with native TRMNL cloud plugins throughout the day.
 
-#### Other Hosting Options
-Laravel Forge, or bare metal PHP server with Nginx or Apache is also supported.
+## Quick Start & Hosting
 
-#### Requirements
+LaraPaper runs anywhere Docker is supported — Raspberry Pi, NAS, homelab mini PC, VPS, or container cloud — with **SQLite out of the box** (MySQL and PostgreSQL are also supported).
 
-* PHP >= 8.4; 8.5 recommended
-* ext-imagick
-* puppeteer [see Browsershot docs](https://spatie.be/docs/browsershot/v4/requirements)
+- **Docker Compose (Recommended)** 
+  * Grab [docker/prod/docker-compose.yml](docker/prod/docker-compose.yml), 
+  * Generate an `APP_KEY`: `php artisan key:generate --show`, or `echo "base64:$(openssl rand -base64 32)"`
+  * run `docker compose up -d`. 
+  * See the [Hosting guide](https://usetrmnl.github.io/larapaper/getting-started/installation/).
+- **Home Assistant App** — Install **LaraPaper (BYOS)** directly inside Home Assistant via [usetrmnl/trmnl-home-assistant](https://github.com/usetrmnl/trmnl-home-assistant). See the [Home Assistant guide](https://usetrmnl.github.io/larapaper/getting-started/home-assistant/).
 
-### Local Development
+  [![Add repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fusetrmnl%2Ftrmnl-home-assistant)
+- **Dokploy** — Deploy on a VPS in a few clicks with the [Dokploy template](https://templates.dokploy.com/?q=LaraPaper).
+- **Umbrel** — Install via the community [umbrel-store](https://github.com/bnussbau/umbrel-store).
+- **Bare Metal & Laravel Forge** — PHP 8.4+ (8.5 recommended), `ext-imagick`, and Puppeteer. See [Requirements](https://usetrmnl.github.io/larapaper/getting-started/requirements/).
 
-see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
+## What the Community Says
 
+> "Just came back to LaraPaper after a year, and it's exactly what I needed this time around. I've replaced the TRMNL server with my own and implemented all the local plugins I was after. Thanks for all the work maintaining and improving it!"
+> — **Sam C**
 
-### Demo Plugins
+> "Thanks for your work on making self-hosting TRMNL a breeze!"
+> — **Salt Factory**
 
-Run the ExampleRecipesSeeder to seed the database with example plugins:
+> "I use LaraPaper to design my own layouts and connect to local data sources without exposing anything outside the internal network."
+> — **@Procsiab**, running an original TRMNL with OpenHAB & Nextcloud
 
-```bash
-php artisan db:seed --class=ExampleRecipesSeeder
-```
+> "Free, self-hosted, open-source, easy to install… Thank you for this brilliant software and active maintenance!"
+> — **@fightforlife**, powering 3 repurposed Kindles
 
-* Zen Quotes
-* This Day in History
-* Weather
-* Train Departure Monitor
-* Home Assistant
-* Sunrise/Sunset
+> "Just installed LaraPaper at my homelab — nice job on this app, I really appreciate it!"
+> — **16tools.com**
 
-### Usage
+> "Thank you for creating the Dokploy Template. It was such a breeze to set it up!"
+> — **@hija**
 
-#### Environment Variables
+Curious what others are building — or want to share your setup? Check out the [Community Survey (#47)](https://github.com/usetrmnl/larapaper/issues/47).
 
-| Environment Variable          | Description                                                                                                                                 | Default           |
-|-------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------|-------------------|
-| `TRMNL_PROXY_BASE_URL`        | Base URL of the native TRMNL service                                                                                                        | https://trmnl.app |
-| `TRMNL_PROXY_REFRESH_MINUTES` | How often should the server fetch new images from native service                                                                            | 15                |
-| `TRMNL_BLADE_FRAMEWORK_BASE_URL` | Base URL for versioned TRMNL framework CSS/JS used when rendering recipes                                                                | https://trmnl.com |
-| `MULTIUSER_REGISTRATION_ENABLED` | After the first account, allow more signups and disable user-authored Blade. Trusted environments only (family/friends); no full user isolation. See the security note below. | 0                 |
-| `INSECURE_BLADE_ALLOW_PHP_EXECUTION` | Force compiling user Blade as PHP on (`1`) or off (`0`). Unset: on for a single user, off for multi-user. `1` in multi-user mode is remote code execution for every registered user. | auto              |
-| `PASSKEYS_ENABLED`            | Enable Passkeys for login (requires HTTPS)                                                                                                  | 0                 |
-| `SSL_MODE`                    | SSL Mode, if not using a Reverse Proxy ([docs](https://serversideup.net/open-source/docker-php/docs/customizing-the-image/configuring-ssl)) | `off`             |
-| `FORCE_HTTPS`                 | If your server handles SSL termination, enforce HTTPS. Alternative: `TRUSTED_PROXIES`.                                                      | 0                 |
-| `TRUSTED_PROXIES`             | If your server handles SSL termination, allow mixed mode. e.g. `"172.0.0.0/8"` or `*`                                                       | null              |
-| `PHP_OPCACHE_ENABLE`          | Enable PHP Opcache                                                                                                                          | 0                 |
-| `TRMNL_IMAGE_URL_TIMEOUT`     | How long TRMNL waits for a response on the display endpoint. (sec)                                                                          | 30                |
-| `HTTP_CLIENT_TIMEOUT`         | Outbound HTTP timeout when fetching recipe polling URLs. (sec)                                                                              | 10                |
-| `APP_TIMEZONE`                | Default timezone, which will be used by the PHP date functions. UTC is recommended.                                                         | UTC               |
-| `PUPPETEER_CA_FILE`           | PEM bundle inside the container; renders trust the SPKI of every certificate in it (private CA, see docs)                                  | null              |
-| `PUPPETEER_CERT_SPKI_SHA256`  | Comma-separated base64 SHA-256 SPKI hashes for renders to trust                                                                             | null              |
+## Related Open-Source Projects
 
-#### Login
+- [bnussbau/trmnl-liquid-laravel](https://github.com/bnussbau/trmnl-liquid-laravel) — Improved TRMNL Liquid templating engine for Laravel, battle-tested against community recipes.
+- [bnussbau/epaper-pipeline-php](https://github.com/bnussbau/epaper-pipeline-php) — Browser rendering and image conversion pipeline with TRMNL Models API support.
+- [bnussbau/laravel-trmnl-blade](https://github.com/bnussbau/laravel-trmnl-blade) — Blade components built on top of the TRMNL Design System.
+- [bnussbau/trmnl-recipe-catalog](https://github.com/bnussbau/trmnl-recipe-catalog) — Community-driven catalog of public repositories containing `trmnlp`-compatible recipes.
+- [bnussbau/byos-transform-runner](https://github.com/bnussbau/byos-transform-runner) — Multi-language sandboxed transform runner (PHP, JS, Python, Ruby).
+- [usetrmnl/trmnl-home-assistant](https://github.com/usetrmnl/trmnl-home-assistant) — Official Home Assistant app/add-on repository for LaraPaper.
 
-If your environment is local, you can access the server at `http://localhost:4567` and login with user / password
-`admin@example.com` / `admin@example.com`, otherwise register the first account. Further signup stays closed unless `MULTIUSER_REGISTRATION_ENABLED=1`.
+## Support & Contributing
 
-**Security:** Multi-user mode is not a security boundary between users. Full user isolation is a non-goal, so only give accounts to people you trust. Turning on multi-user registration disables user-authored Blade unless `INSECURE_BLADE_ALLOW_PHP_EXECUTION=1`. That insecure flag lets any registered user execute PHP on the server, potentially accessing other users' data. Set `INSECURE_BLADE_ALLOW_PHP_EXECUTION=0` to disable Blade on a single-user server too.
+LaraPaper is maintained voluntarily by [@bnussbau](https://github.com/bnussbau). If LaraPaper powers your displays, consider supporting ongoing development via [GitHub Sponsors](https://github.com/sponsors/bnussbau), [Buy Me a Coffee](https://www.buymeacoffee.com/bnussbau), or see the [Support page](https://usetrmnl.github.io/larapaper/support/) (including a $15 TRMNL referral discount).
 
-### ➕ Add Your TRMNL Device
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
-##### Auto-Join (Local Network)
+## Documentation
 
-1. Switch on the “Permit Auto-Join” toggle in the header. For that to work only one user can be registered.
-2. New devices on your local network will be detected and added automatically when connecting to the server.
+Full setup guides and reference docs live at **[usetrmnl.github.io/larapaper](https://usetrmnl.github.io/larapaper/)**:
 
-✅ This is the easiest way to connect your devices with minimal effort.
+- [Hosting, Backups, Updates & Sub-path Reverse Proxy](https://usetrmnl.github.io/larapaper/getting-started/installation/)
+- [Home Assistant App Setup](https://usetrmnl.github.io/larapaper/getting-started/home-assistant/)
+- [Connecting Devices (Auto-Join, Manual & Firmware 1.4.6+)](https://usetrmnl.github.io/larapaper/getting-started/connecting-devices/)
+- [Environment Variables & Private CAs](https://usetrmnl.github.io/larapaper/getting-started/environment-variables/)
+- [Authentication (Passkeys & OIDC)](https://usetrmnl.github.io/larapaper/getting-started/authentication/)
+- [Generating Screens (Markup, Blade & API)](https://usetrmnl.github.io/larapaper/usage/generating-screens/)
+- [Cloud Proxy (Hybrid Local + Cloud Setup)](https://usetrmnl.github.io/larapaper/usage/cloud-proxy/)
+- [Transform ("Serverless") Scripts](https://usetrmnl.github.io/larapaper/usage/transform/)
+- [Demo Plugins (`ExampleRecipesSeeder`)](https://usetrmnl.github.io/larapaper/usage/demo-plugins/)
+- [Lab & MCP Server](https://usetrmnl.github.io/larapaper/lab/)
+- [Local Development, Docker & Devcontainer](https://usetrmnl.github.io/larapaper/development/local-setup/)
 
-##### Manually
+## License
 
-1.	Open the Devices page:
-      👉 http://localhost:4567/devices
-2.	Click “Add New Device”.
-3.	Retrieve your TRMNL MAC Address and API Key:
-- You can grab the TRMNL Mac Address and API Key from the TRMNL Dashboard
-- Alternatively, debug incoming requests to /api/setup to determine them
-
-
-### ⚙️ Configure Server for Device
-
-#### 📌 Firmware Version 1.4.6 or Newer
-
-* Setup device
-* After entering Wifi credentials, choose "Custom Server"
-* Point to the URL of your server
-
-#### Firmware Older Than 1.4.6
-
-If your device firmware is older than 1.4.6, you need to flash a new firmware version to point it to your server.
-
-See this YouTube guide: [https://www.youtube.com/watch?v=3xehPW-PCOM](https://www.youtube.com/watch?v=3xehPW-PCOM)
-
-### ☁️ Activate fresh TRMNL Device with Cloud Proxy
-
-1) Setup the TRMNL as in the official docs with the cloud service (connect one of the plugins to later verify it works)
-2) Setup LaraPaper, create a user and login
-3) In LaraPaper in the header bar, activate the toggle "Permit Auto-Join"
-4) Press and hold the button on the back of your TRMNL for 5 seconds to reactivate the captive portal (or reflash).
-5) Go through the setup process again, in the screen where you provide the Wi-Fi credentials there is also option to set the Server URL. Use the local address of LaraPaper.
-6) The device should automatically appear in the device list; you can deactivate the "Permit Auto-Join" toggle again.
-7) In the devices list, activate the toggle "☁️ Proxy" for your device. (Make sure that the queue worker is active. In the docker image it should be running automatically.)
-8) As long as no LaraPaper plugin is scheduled, the device will show your cloud plugins.
-
-###### Troubleshooting
-
-Make sure that your device has a Developer license, you should be able to verify by calling the `https://trmnl.app/api/display` endpoint.
-
-* [https://docs.usetrmnl.com/go/private-api/introduction](https://docs.usetrmnl.com/go/private-api/introduction)
-* [https://docs.usetrmnl.com/go/private-api/fetch-screen-content](https://docs.usetrmnl.com/go/private-api/fetch-screen-content)
-
-### 🖥️ Generate Screens
-
-#### Markup via Web Interface
-
-1.	Navigate to Plugins > Markup in the Web Interface.
-2.	Enter your markup manually or select from the available templates.
-3.	Save and apply the changes.
-
-* Available Blade Components are listed here: [laravel-trmnl-blade | Blade Components](https://github.com/bnussbau/laravel-trmnl-blade/tree/main/resources/views/components)
-
-#### 🎨 Blade View
-* Edit `resources/views/trmnl.blade.php`
-    * Available Blade Components are listed here: [laravel-trmnl-blade | Blade Components](https://github.com/bnussbau/laravel-trmnl-blade/tree/main/resources/views/components)
-* To generate the screen, run
-
-```bash
-php artisan trmnl:screen:generate
-```
-
-#### Generate via API
-You can dynamically update screens by sending a POST request.
-
-* Send a POST request to `/api/screen` with the following payload
-
-##### Header
-
-`Authorization` `Bearer <TOKEN>`
-
-##### Body
-
-```json
-{
-    "markup": "<h1>Hello World</h1>"
-}
-```
-
-### Releated Work
-* [bnussbau/epaper-pipeline-php](https://github.com/bnussbau/epaper-pipeline-php) – Browser Rendering and Image Conversion Pipeline with support for TRMNL Models API
-* [bnussbau/laravel-trmnl-blade](https://github.com/bnussbau/laravel-trmnl-blade) – Blade Components on top of the TRMNL Design System
-* [bnussbau/trmnl-recipe-catalog](https://github.com/bnussbau/trmnl-recipe-catalog) – A community-driven catalog of public repositories containing trmnlp-compatible recipes.
-
-
-### 🤝 Contribution
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
-
-### License
 [MIT](LICENSE.md)
-
