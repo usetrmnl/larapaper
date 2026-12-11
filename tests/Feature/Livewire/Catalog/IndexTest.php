@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\RecipeCatalogService;
 use App\Settings\CatalogSettings;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -26,7 +27,7 @@ it('can render catalog component', function (): void {
 
 it('loads plugins from catalog URL', function (): void {
     // Clear cache first to ensure fresh data
-    Cache::forget('catalog_plugins');
+    Cache::forget(RecipeCatalogService::OSS_CATALOG_CACHE_KEY);
 
     // Mock the HTTP response for the catalog URL
     $catalogData = [
@@ -71,7 +72,7 @@ it('loads plugins from catalog URL', function (): void {
 
 it('hides preview button when screenshot_url is missing', function (): void {
     // Clear cache first to ensure fresh data
-    Cache::forget('catalog_plugins');
+    Cache::forget(RecipeCatalogService::OSS_CATALOG_CACHE_KEY);
 
     // Mock the HTTP response for the catalog URL without screenshot_url
     $catalogData = [
@@ -155,7 +156,7 @@ it('shows error when zip_url is missing', function (): void {
 
 it('can preview a plugin', function (): void {
     // Clear cache first to ensure fresh data
-    Cache::forget('catalog_plugins');
+    Cache::forget(RecipeCatalogService::OSS_CATALOG_CACHE_KEY);
 
     // Mock the HTTP response for the catalog URL
     $catalogData = [
@@ -197,7 +198,7 @@ it('can preview a plugin', function (): void {
 });
 
 it('purifies catalog author bio html', function (): void {
-    Cache::forget('catalog_plugins');
+    Cache::forget(RecipeCatalogService::OSS_CATALOG_CACHE_KEY);
 
     $catalogData = [
         'test-plugin' => [

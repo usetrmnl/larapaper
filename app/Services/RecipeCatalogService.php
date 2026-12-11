@@ -30,6 +30,11 @@ final class RecipeCatalogService
      */
     public const int TRMNL_MAX_PER_PAGE = 100;
 
+    /**
+     * Cache key of the mapped OSS catalog.
+     */
+    public const string OSS_CATALOG_CACHE_KEY = 'catalog_plugins';
+
     public function __construct(private PluginImportService $pluginImportService) {}
 
     /**
@@ -39,7 +44,7 @@ final class RecipeCatalogService
      */
     public function ossRecipes(): array
     {
-        return Cache::remember('catalog_plugins', 43200, function (): array {
+        return Cache::remember(self::OSS_CATALOG_CACHE_KEY, 43200, function (): array {
             try {
                 $response = Http::timeout(10)->get(config('app.catalog_url'));
                 $catalog = Yaml::parse($response->body());
