@@ -12,6 +12,8 @@ use App\Mcp\Tools\UpdateRecipeMarkupTool;
 use App\Mcp\Tools\UpdateRecipeSettingsTool;
 use App\Models\Plugin;
 use App\Models\User;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Laravel\Ai\ObjectSchema;
 use Laravel\Sanctum\Sanctum;
 use OffloadProject\Toggle\Facades\Toggle;
 
@@ -386,7 +388,7 @@ test('update recipe settings merges valid configuration values', function (): vo
     McpServer::actingAs($user)
         ->tool(UpdateRecipeSettingsTool::class, [
             'id' => $recipe->id,
-            'configuration' => ['units' => 'Imperial', 'limit' => '5', 'show_icons' => 'true'],
+            'configuration' => [['keyname' => 'units', 'value' => 'Imperial'], ['keyname' => 'limit', 'value' => '5'], ['keyname' => 'show_icons', 'value' => 'true']],
         ])
         ->assertOk()
         ->assertSee('"missing_required_configuration":[]', false);
@@ -407,7 +409,7 @@ test('update recipe settings rejects unknown keys and invalid options without sa
         ->tool(UpdateRecipeSettingsTool::class, [
             'id' => $recipe->id,
             'markup_language' => 'liquid',
-            'configuration' => ['units' => 'kelvin', 'colour' => 'red'],
+            'configuration' => [['keyname' => 'units', 'value' => 'kelvin'], ['keyname' => 'colour', 'value' => 'red']],
         ])
         ->assertHasErrors()
         ->assertSee('units: Invalid option "kelvin". Allowed values: metric, imperial.')
@@ -427,7 +429,7 @@ test('update recipe settings rejects configuration that leaves required fields e
     McpServer::actingAs($user)
         ->tool(UpdateRecipeSettingsTool::class, [
             'id' => $recipe->id,
-            'configuration' => ['api_key' => 'secret'],
+            'configuration' => [['keyname' => 'api_key', 'value' => 'secret']],
         ])
         ->assertHasErrors()
         ->assertSee('units: Required.')
@@ -443,7 +445,7 @@ test('update recipe settings enforces conditionally required configuration field
     McpServer::actingAs($user)
         ->tool(UpdateRecipeSettingsTool::class, [
             'id' => $recipe->id,
-            'configuration' => ['source' => 'Custom'],
+            'configuration' => [['keyname' => 'source', 'value' => 'Custom']],
         ])
         ->assertHasErrors()
         ->assertSee('custom_url: Required.');
@@ -451,7 +453,7 @@ test('update recipe settings enforces conditionally required configuration field
     McpServer::actingAs($user)
         ->tool(UpdateRecipeSettingsTool::class, [
             'id' => $recipe->id,
-            'configuration' => ['source' => 'custom', 'custom_url' => 'https://example.com/feed'],
+            'configuration' => [['keyname' => 'source', 'value' => 'custom'], ['keyname' => 'custom_url', 'value' => 'https://example.com/feed']],
         ])
         ->assertOk();
 
@@ -459,6 +461,13 @@ test('update recipe settings enforces conditionally required configuration field
         'source' => 'custom',
         'custom_url' => 'https://example.com/feed',
     ]);
+});
+
+test('update recipe settings exposes configuration as keyname and value entries to the assistant', function (): void {
+    $schema = (new ObjectSchema((new UpdateRecipeSettingsTool)->schema(new JsonSchemaTypeFactory)))->toSchema();
+
+    expect($schema['properties']['configuration']['type'])->toBe('array')
+        ->and($schema['properties']['configuration']['items']['required'])->toBe(['keyname', 'value']);
 });
 
 test('get recipe reports missing required configuration and masks passwords', function (): void {

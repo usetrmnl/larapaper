@@ -31,6 +31,8 @@ class UpdateRecipeSettingsTool extends Tool
             'polling_verb' => 'nullable|string|in:get,post',
             'data_stale_minutes' => 'nullable|integer|min:1',
             'configuration' => 'nullable|array',
+            'configuration.*.keyname' => 'required|string',
+            'configuration.*.value' => 'present|nullable',
         ]);
 
         $plugin = $this->findUserRecipeOrFail($request, $validated['id']);
@@ -56,7 +58,10 @@ class UpdateRecipeSettingsTool extends Tool
         $configuration = null;
 
         if (isset($validated['configuration'])) {
-            $configuration = $this->resolveConfiguration($plugin, $validated['configuration']);
+            $configuration = $this->resolveConfiguration(
+                $plugin,
+                collect($validated['configuration'])->pluck('value', 'keyname')->all(),
+            );
 
             if ($configuration instanceof Response) {
                 return $configuration;
@@ -158,7 +163,12 @@ class UpdateRecipeSettingsTool extends Tool
             'polling_url' => $schema->string()->description('URL to poll when data strategy is polling.'),
             'polling_verb' => $schema->string()->description('HTTP verb for polling: get or post.'),
             'data_stale_minutes' => $schema->integer()->description('Minutes before polled data is considered stale.'),
-            'configuration' => $schema->object()->description('Configuration values keyed by field keyname, merged into the current configuration. Use get-recipe to see configuration_fields (types, options, required) and missing_required_configuration. Pass null to clear a value. Never guess secrets such as API keys: ask the user.'),
+            'configuration' => $schema->array()
+                ->items($schema->object([
+                    'keyname' => $schema->string()->description('The field keyname from configuration_fields.')->required(),
+                    'value' => $schema->string()->description('The value as a string: numbers as digits, booleans as true or false, several select options or multi_string items comma-separated, code as JSON. An empty string clears the value.')->required(),
+                ]))
+                ->description('Configuration values to set, one entry per field; merged into the current configuration. Call get-recipe first to see configuration_fields (keyname, type, options, required) and missing_required_configuration. Never guess secrets such as API keys: ask the user.'),
         ];
     }
 }

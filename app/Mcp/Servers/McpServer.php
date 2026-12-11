@@ -45,7 +45,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 
     Configuration workflow:
     - Recipes can define configuration fields (API keys, locations, options). get-recipe and update-recipe-settings return configuration_fields (types, options, current values) and missing_required_configuration; install-catalog-recipe returns missing_required_configuration.
-    - When required configuration is missing, ask the user for the values, then set them with update-recipe-settings configuration (keyed by keyname).
+    - When required configuration is missing, ask the user for the values, then set them with update-recipe-settings configuration (a list of {keyname, value} entries).
     - If update-recipe-settings rejects the configuration, nothing was saved: show the user what is invalid or missing and ask for corrected values. Never invent values, especially secrets such as API keys.
 
     Deleting:

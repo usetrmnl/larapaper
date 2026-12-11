@@ -274,7 +274,9 @@ class CustomFieldValidator
         $options = self::selectOptions($field);
 
         if (($field['multiple'] ?? false) === true) {
-            $items = is_array($value) ? array_values($value) : [$value];
+            $items = is_array($value)
+                ? array_values($value)
+                : array_values(array_filter(array_map('trim', explode(',', self::normalizeString($value))), fn (string $item): bool => $item !== ''));
 
             return array_map(fn (mixed $item): mixed => self::matchSelectOption($options, $item), $items);
         }
