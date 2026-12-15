@@ -44,6 +44,7 @@ yarn-error.log
 /.agents
 /.github/skills
 /docs/site
+/docs/.docmd
 /docs/node_modules
 /.envrc
 /.direnv

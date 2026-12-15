@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "docmd dev",
-    "build": "docmd build",
+    "dev": "DOCMD_BASE=/ docmd dev",
+    "build": "docmd build && node scripts/fix-feed.mjs",
     "preview": "npx serve site"
   },
   "dependencies": {
-    "@docmd/core": "^0.9.7"
+    "@docmd/core": "0.11.0-beta.0"
   }
 }

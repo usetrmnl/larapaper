@@ -1,16 +1,25 @@
 :root {
+    --accent-color: oklch(64.6% 0.222 41.116);
+    --accent-hover: oklch(55.3% 0.195 38.402);
+    --accent-soft: oklch(64.6% 0.222 41.116 / 0.1);
     --link-color: oklch(64.6% 0.222 41.116);
 }
 
-:root[data-theme="dark"] {
-    --link-color: oklch(64.6% 0.222 41.116);
-}
-
+:root[data-theme="dark"],
 body[data-theme='dark'] {
+    --accent-color: oklch(64.6% 0.222 41.116);
+    --accent-hover: oklch(75% 0.183 55.934);
+    --accent-soft: oklch(64.6% 0.222 41.116 / 0.14);
     --link-color: oklch(64.6% 0.222 41.116);
 }
 
 .site-header .logo img {
     height: 20px;
     width: auto;
+}
+
+.docmd-article-cover img {
+    max-height: none;
+    height: auto;
+    object-fit: contain;
 }

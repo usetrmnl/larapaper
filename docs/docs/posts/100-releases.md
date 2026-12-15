@@ -3,12 +3,13 @@ title: '100 Releases of LaraPaper'
 description: 'Celebrating LaraPaper 0.40.0, the 100th release.'
 date: '2026-08-24'
 author: bnussbau
+layout: article
+cover: '/assets/images/100-releases-larapaper.jpg'
+tags: [milestone, release]
 seo:
   image: '/assets/images/100-releases-larapaper.jpg'
   canonicalUrl: 'https://usetrmnl.github.io/larapaper/posts/100-releases'
 ---
-
-![LaraPaper 100 releases](/assets/images/100-releases-larapaper.jpg)
 
 Since the [one-year post](/posts/one-year-larapaper) in March, the project has grown to **700 commits**, **340k+ downloads from the container registry**, and **370+ GitHub stars**. LaraPaper **0.40** marks the **100th release** and is the biggest release since the project’s initial launch.
 

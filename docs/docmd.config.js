@@ -2,7 +2,7 @@
 export default defineConfig({
   title: 'LaraPaper',
   url: 'https://usetrmnl.github.io/larapaper',
-  base: '/larapaper/',
+  base: process.env.DOCMD_BASE ?? '/larapaper/',
 
   logo: {
     light: 'assets/images/logo-light.svg',
@@ -28,7 +28,6 @@ export default defineConfig({
       components: {
         search: true,
         themeSwitch: true,
-        sponsor: "https://buymeacoffee.com/bnussbau",
       },
     },
     footer: {
@@ -52,6 +51,15 @@ export default defineConfig({
   autoTitleFromH1: true,
   copyCode: true,
   pageNavigation: true,
+
+  blog: {
+    enabled: true,
+    path: '/posts',
+    title: 'LaraPaper Blog',
+    description: 'News and release notes from the LaraPaper project.',
+    rss: true,
+    rssInFooter: true,
+  },
 
   redirects: {
     '/posts/100-releases.html': 'https://usetrmnl.github.io/larapaper/posts/100-releases/',
@@ -126,23 +134,7 @@ export default defineConfig({
         { title: 'Native plugins', path: '/guides/native-plugins', icon: 'plug' },
       ],
     },
-    {
-      title: 'Blog',
-      icon: 'newspaper',
-      collapsible: true,
-      children: [
-        {
-          title: '100 Releases of LaraPaper',
-          path: '/posts/100-releases',
-          icon: 'sparkles',
-        },
-        {
-          title: 'One Year of LaraPaper',
-          path: '/posts/one-year-larapaper',
-          icon: 'calendar',
-        },
-      ],
-    },
+    { title: 'Blog', path: '/posts', icon: 'newspaper' },
     { title: 'Support', path: '/support', icon: 'heart' },
     {
       title: 'GitHub',
@@ -173,7 +165,7 @@ export default defineConfig({
 
   editLink: {
     enabled: true,
-    baseUrl: 'https://github.com/usetrmnl/larapaper/edit/main/docs/docs',
+    baseUrl: 'https://github.com/usetrmnl/larapaper/edit/main',
     text: 'Edit this page',
   },
 });
