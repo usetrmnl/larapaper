@@ -47,7 +47,7 @@ new class extends Component
     protected $rules = [
         'name' => 'required|string|max:255|unique:device_models,name',
         'label' => 'required|string|max:255',
-        'description' => 'required|string',
+        'description' => 'nullable|string',
         'width' => 'required|integer|min:1',
         'height' => 'required|integer|min:1',
         'colors' => 'required|integer|min:1',
@@ -126,7 +126,7 @@ new class extends Component
         $rules = [
             'name' => 'required|string|max:255',
             'label' => 'required|string|max:255',
-            'description' => 'required|string',
+            'description' => 'nullable|string',
             'width' => 'required|integer|min:1',
             'height' => 'required|integer|min:1',
             'colors' => 'required|integer|min:1',
@@ -157,7 +157,7 @@ new class extends Component
             $deviceModel->update([
                 'name' => $this->name,
                 'label' => $this->label,
-                'description' => $this->description,
+                'description' => $this->description ?? '',
                 'width' => $this->width,
                 'height' => $this->height,
                 'colors' => $this->colors,
@@ -177,7 +177,7 @@ new class extends Component
             DeviceModel::create([
                 'name' => $this->name,
                 'label' => $this->label,
-                'description' => $this->description,
+                'description' => $this->description ?? '',
                 'width' => $this->width,
                 'height' => $this->height,
                 'colors' => $this->colors,

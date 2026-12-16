@@ -124,3 +124,27 @@ it('update from API runs job and refreshes device models', function (): void {
     $deviceModels = $component->get('deviceModels');
     expect($deviceModels->pluck('name')->toArray())->toContain('api-model');
 });
+
+it('creates a device model from the form without a description', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user);
+
+    Livewire::test('device-models.index')
+        ->call('openDeviceModelModal')
+        ->set('name', 'form-model')
+        ->set('label', 'Form Model')
+        ->set('width', 800)
+        ->set('height', 480)
+        ->set('colors', 2)
+        ->set('bit_depth', 1)
+        ->call('saveDeviceModel')
+        ->assertHasNoErrors();
+
+    $this->assertDatabaseHas('device_models', [
+        'name' => 'form-model',
+        'label' => 'Form Model',
+        'description' => '',
+        'source' => 'manual',
+    ]);
+});
