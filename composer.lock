@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8dcbaca93a07cd03712de954da5dcdec",
+    "content-hash": "f97c559e57737711d933da26f7c8ac04",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -217,16 +217,16 @@
         },
         {
             "name": "bnussbau/epaper-pipeline-php",
-            "version": "1.2.0",
+            "version": "1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bnussbau/epaper-pipeline-php.git",
-                "reference": "e75f639b11f3d11b34934dce5ca626764f618796"
+                "reference": "4b1cff8ea6be38cc998a89b9722f7296cea43778"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bnussbau/epaper-pipeline-php/zipball/e75f639b11f3d11b34934dce5ca626764f618796",
-                "reference": "e75f639b11f3d11b34934dce5ca626764f618796",
+                "url": "https://api.github.com/repos/bnussbau/epaper-pipeline-php/zipball/4b1cff8ea6be38cc998a89b9722f7296cea43778",
+                "reference": "4b1cff8ea6be38cc998a89b9722f7296cea43778",
                 "shasum": ""
             },
             "require": {
@@ -268,7 +268,7 @@
             ],
             "support": {
                 "issues": "https://github.com/bnussbau/epaper-pipeline-php/issues",
-                "source": "https://github.com/bnussbau/epaper-pipeline-php/tree/1.2.0"
+                "source": "https://github.com/bnussbau/epaper-pipeline-php/tree/1.3.0"
             },
             "funding": [
                 {
@@ -284,8 +284,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-15T20:30:22+00:00",
-            "published-time": "2026-11-15T20:39:29+00:00"
+            "time": "2026-12-16T18:49:17+00:00",
+            "published-time": "2026-12-16T18:56:27+00:00"
         },
         {
             "name": "bnussbau/laravel-trmnl-blade",

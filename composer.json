@@ -16,7 +16,7 @@
         "ext-imagick": "*",
         "ext-simplexml": "*",
         "ext-zip": "*",
-        "bnussbau/epaper-pipeline-php": "^1.1",
+        "bnussbau/epaper-pipeline-php": "^1.3",
         "bnussbau/laravel-trmnl-blade": "^3.4",
         "bnussbau/trmnl-liquid-laravel": "^0.1",
         "hammerstone/sidecar": "^0.8.0",
