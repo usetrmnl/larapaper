@@ -1386,6 +1386,7 @@ PHP,
                             <iframe
                                 id="preview-frame"
                                 class="block border-0"
+                                sandbox="allow-scripts"
                                 x-show="! $wire.preview_image_url"
                             ></iframe>
                             <img
@@ -2238,34 +2239,13 @@ PHP,
             frame.setAttribute('width', String(previewNativeWidth));
             frame.setAttribute('height', String(previewNativeHeight));
 
-            const frameDoc = frame.contentDocument || frame.contentWindow.document;
+            // Sandboxed (opaque origin, no allow-same-origin): recipe scripts cannot reach the parent page.
+            frame.srcdoc = preview;
 
-            // Reset the iframe state before writing new content
-            frame.src = 'about:blank';
-
-            // Re-populating the iframe
-            const writeToFrame = () => {
-                const newFrameDoc = frame.contentDocument || frame.contentWindow.document;
-                newFrameDoc.open();
-                newFrameDoc.write(preview);
-                newFrameDoc.close();
-
-                requestAnimationFrame(() => {
-                    fitPreviewToStage();
-                    ensurePreviewResizeObserver();
-                });
-            };
-
-            // If iframe is already on about:blank, we can write immediately,
-            // otherwise wait for the load event once.
-            if (frame.contentWindow.location.href === 'about:blank') {
-                writeToFrame();
-            } else {
-                frame.onload = () => {
-                    frame.onload = null; // Remove listener
-                    writeToFrame();
-                };
-            }
+            requestAnimationFrame(() => {
+                fitPreviewToStage();
+                ensurePreviewResizeObserver();
+            });
         });
 
         $wire.on('preview-image-updated', ({ imageUrl, screenWidth, screenHeight }) => {

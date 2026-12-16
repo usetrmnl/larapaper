@@ -201,3 +201,20 @@ test('add to playlist modal gates layout block with alpine using wire state', fu
         ->assertSee('($wire.checked_devices ?? []).length > 0', false)
         ->assertSee('($wire.checked_devices ?? []).some((id) =>', false);
 });
+
+test('preview iframe is sandboxed without same-origin access', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $plugin = Plugin::factory()->create([
+        'user_id' => $user->id,
+        'plugin_type' => 'recipe',
+        'data_strategy' => 'static',
+        'markup_language' => 'liquid',
+        'render_markup' => '<div class="title">Preview</div>',
+    ]);
+
+    Livewire::test('plugins.recipe', ['plugin' => $plugin])
+        ->assertSee('sandbox="allow-scripts"', false)
+        ->assertDontSee('allow-same-origin', false);
+});
