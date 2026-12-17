@@ -32,7 +32,7 @@
         "highlight.js": "^11.12.0",
         "laravel-vite-plugin": "^3.1",
         "markdown-it": "^15.0.3",
-        "puppeteer": "25.17.0",
+        "puppeteer": "26.1.0",
         "tailwindcss": "^4.0.7",
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
         "vite-plus": "1.8.0"
