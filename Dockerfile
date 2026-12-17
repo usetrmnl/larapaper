@@ -1,7 +1,7 @@
 ########################
 # Base Image
 ########################
-FROM bnussbau/serversideup-php:8.5-fpm-nginx-alpine-imagick-chromium@sha256:18ad58f96a91ab2e93c0291ceb19998e6318000e44e93fde3f5b4d69200e37d5 AS base
+FROM bnussbau/serversideup-php:8.5-fpm-nginx-alpine-imagick-chromium@sha256:9db01e25b728cb9ee97be0c0ff177a2a35363a892348c28738a5992aa37a3e87 AS base
 
 LABEL org.opencontainers.image.source=https://github.com/usetrmnl/larapaper
 LABEL org.opencontainers.image.description="LaraPaper"
