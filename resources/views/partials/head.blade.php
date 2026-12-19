@@ -5,3 +5,10 @@
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @fluxAppearance
+<link
+    rel="stylesheet"
+    href="{{ asset('css/highlight/github-light.css') }}"
+    data-highlight-theme
+    data-light-href="{{ asset('css/highlight/github-light.css') }}"
+    data-dark-href="{{ asset('css/highlight/github-dark.css') }}"
+/>

@@ -31,3 +31,13 @@ it('sends passkey sign-ins to the dashboard under the prefix', function (): void
     $response->assertOk();
     $response->assertSee("response.redirect || 'http://localhost/larapaper/dashboard'", false);
 });
+
+it('puts the prefix in the highlight theme URLs', function (): void {
+    config(['trustedproxy.proxies' => ['127.0.0.1']]);
+
+    $response = $this->get('/login', ['X-Forwarded-Prefix' => '/larapaper']);
+
+    $response->assertOk();
+    $response->assertSee('data-light-href="http://localhost/larapaper/css/highlight/github-light.css"', false);
+    $response->assertSee('data-dark-href="http://localhost/larapaper/css/highlight/github-dark.css"', false);
+});
