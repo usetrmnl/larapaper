@@ -67,6 +67,8 @@ RUN node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.
 ########################
 FROM base AS production
 
+RUN printf '%s\n' '[www]' 'listen = 127.0.0.1:9000' > /usr/local/etc/php-fpm.d/zz-larapaper.conf
+
 # Copy the assets from the assets image
 COPY --chown=www-data:www-data --from=assets /app/public/build /var/www/html/public/build
 COPY --chown=www-data:www-data --from=node-runtime /app/node_modules /var/www/html/node_modules
