@@ -7,7 +7,9 @@ use App\Jobs\FirmwareDownloadJob;
 use App\Jobs\FirmwarePollJob;
 use App\Models\Device;
 use App\Models\Firmware;
+use App\Services\FirmwareCatalogue;
 use Carbon\Carbon;
+use Exception;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
@@ -34,6 +36,10 @@ trait ManagesDeviceActions
     public $selected_firmware_id;
 
     public $download_firmware = false;
+
+    public array $custom_firmware_versions = [];
+
+    public ?string $selected_custom_firmware = null;
 
     public function initializeManagesDeviceActions(): void
     {
@@ -104,6 +110,12 @@ trait ManagesDeviceActions
     {
         $device = $this->findOwnedDevice($deviceId);
 
+        if ($device->firmware_target !== null) {
+            $this->loadCustomFirmwareVersions($device);
+
+            return;
+        }
+
         $this->selected_firmware_model = FirmwareModel::forDevice($device)->value;
 
         if ($this->firmwares === null || $this->firmwares->isEmpty()) {
@@ -123,6 +135,12 @@ trait ManagesDeviceActions
 
         abort_unless(auth()->user()->devices->contains($device), 403);
 
+        if ($device->firmware_target !== null) {
+            $this->loadCustomFirmwareVersions($device, refresh: true);
+
+            return;
+        }
+
         FirmwarePollJob::dispatchSync();
 
         $this->refreshFirmwareList();
@@ -131,6 +149,12 @@ trait ManagesDeviceActions
     public function updateFirmware(int $deviceId): void
     {
         $device = $this->findOwnedDevice($deviceId);
+
+        if ($device->firmware_target !== null) {
+            $this->queueCustomFirmware($device);
+
+            return;
+        }
 
         $this->validate([
             'selected_firmware_model' => ['required', Rule::enum(FirmwareModel::class)],
@@ -150,13 +174,61 @@ trait ManagesDeviceActions
             FirmwareDownloadJob::dispatchSync($firmware);
         }
 
-        $device->update([
-            'update_firmware_id' => $this->selected_firmware_id,
-        ]);
+        Device::whereKey($device->id)->whereNull('firmware_target')
+            ->update(['update_firmware_id' => $this->selected_firmware_id]);
 
         $this->refreshDisplayedDevice($device);
 
         Flux::modal('update-firmware-'.$deviceId)->close();
+    }
+
+    private function loadCustomFirmwareVersions(Device $device, bool $refresh = false): void
+    {
+        $this->custom_firmware_versions = [];
+        $this->selected_custom_firmware = null;
+
+        try {
+            $this->custom_firmware_versions = array_keys(
+                app(FirmwareCatalogue::class)->releases($device->firmware_target, $refresh)
+            );
+        } catch (Exception $e) {
+            report($e);
+            Flux::toast(variant: 'danger', text: 'Could not load the firmware catalogue.');
+        }
+    }
+
+    private function queueCustomFirmware(Device $device): void
+    {
+        $this->validate(['selected_custom_firmware' => 'required|string']);
+        $catalogue = app(FirmwareCatalogue::class);
+
+        try {
+            $release = $catalogue->releases($device->firmware_target)[$this->selected_custom_firmware] ?? null;
+            if ($release === null) {
+                $this->addError('selected_custom_firmware', 'This version is unavailable for the assigned firmware target.');
+
+                return;
+            }
+
+            $path = $catalogue->cacheBinary($release);
+        } catch (Exception $e) {
+            report($e);
+            $this->addError('selected_custom_firmware', 'Could not download and verify the firmware.');
+
+            return;
+        }
+
+        $queued = Device::whereKey($device->id)->where('firmware_target', $device->firmware_target)
+            ->update(['firmware_update_path' => $path]);
+
+        if (! $queued) {
+            $this->addError('selected_custom_firmware', 'The firmware target changed. Reopen the firmware dialog.');
+
+            return;
+        }
+
+        $this->refreshDisplayedDevice($device);
+        Flux::modal('update-firmware-'.$device->id)->close();
     }
 
     private function findOwnedDevice(int $deviceId): Device

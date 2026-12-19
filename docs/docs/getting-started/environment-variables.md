@@ -7,6 +7,7 @@ description: LaraPaper environment configuration reference.
 
 | Variable | Description | Default |
 | --- | --- | --- |
+| `TRMNL_FIRMWARE_CATALOGUE_URL` | Optional firmware catalogue URL in [TRMNL Builds](https://maxexcloo.github.io/trmnl-builds/catalogue.json) format | unset |
 | `TRMNL_PROXY_BASE_URL` | Base URL of the native TRMNL service | `https://trmnl.app` |
 | `TRMNL_PROXY_REFRESH_MINUTES` | How often to fetch new images from the cloud service | `15` |
 | `MULTIUSER_REGISTRATION_ENABLED` | After the first account, allow more signups and disable user-authored Blade. Trusted environments only (family, friends) | `0` |

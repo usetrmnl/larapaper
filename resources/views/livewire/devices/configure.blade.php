@@ -38,6 +38,8 @@ new class extends Component
 
     public $device_model_id;
 
+    public ?string $firmware_target = null;
+
     public $is_mirror = false;
 
     public $mirror_device_id = null;
@@ -95,6 +97,7 @@ new class extends Component
         $this->rotate = $device->rotate;
         $this->image_format = $device->image_format;
         $this->device_model_id = $device->device_model_id;
+        $this->firmware_target = $device->firmware_target;
         $this->maximum_compatibility = $device->maximum_compatibility;
         $this->scale_level = $device->scale_level?->value;
         $this->deviceModels = DeviceModel::orderBy('label')->get()->sortBy(function ($deviceModel) {
@@ -104,7 +107,9 @@ new class extends Component
             return $isTrmnl ? '0'.$deviceModel->label : '1'.$deviceModel->label;
         });
         $this->playlists = $device->playlists()->with('items.plugin')->orderBy('created_at')->get();
-        $this->prepareFirmwareUpdate($device->id);
+        if ($device->firmware_target === null) {
+            $this->prepareFirmwareUpdate($device->id);
+        }
         $this->sleep_mode_enabled = $device->sleep_mode_enabled ?? false;
         $this->sleep_mode_from = optional($device->sleep_mode_from)->format('H:i');
         $this->sleep_mode_to = optional($device->sleep_mode_to)->format('H:i');
@@ -181,6 +186,7 @@ new class extends Component
             'rotate' => 'required|integer|min:0|max:359',
             'image_format' => 'required|string',
             'device_model_id' => 'nullable|exists:device_models,id',
+            'firmware_target' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/D'],
             'mirror_device_id' => 'required_if:is_mirror,true',
             'maximum_compatibility' => 'boolean',
             'scale_level' => ['nullable', Rule::enum(ScaleLevel::class)],
@@ -205,7 +211,32 @@ new class extends Component
         // Convert empty string to null for custom selection
         $deviceModelId = empty($this->device_model_id) ? null : $this->device_model_id;
 
+        $firmwareTarget = $this->firmware_target === '' ? null : $this->firmware_target;
+        if ($firmwareTarget !== null && $firmwareTarget !== $this->device->firmware_target) {
+            try {
+                $releases = app(\App\Services\FirmwareCatalogue::class)->releases($firmwareTarget);
+            } catch (\Exception $e) {
+                report($e);
+                $this->addError('firmware_target', 'Could not load the firmware catalogue.');
+
+                return;
+            }
+
+            if ($releases === []) {
+                $this->addError('firmware_target', 'No application firmware found for this target.');
+
+                return;
+            }
+        }
+
+        $firmwareChanges = $firmwareTarget === $this->device->firmware_target ? [] : [
+            'firmware_target' => $firmwareTarget,
+            'firmware_update_path' => null,
+            'update_firmware_id' => null,
+        ];
+
         $this->device->update([
+            ...$firmwareChanges,
             'name' => $this->name,
             'friendly_id' => $this->friendly_id,
             'mac_address' => $this->mac_address,
@@ -497,6 +528,14 @@ new class extends Component
                         @endforeach
                     </flux:select>
 
+                    @if (config('services.trmnl.firmware_catalogue_url') || $device->firmware_target)
+                        <flux:input
+                            label="Custom Firmware Target"
+                            wire:model="firmware_target"
+                            description="Enter the exact build name, including any variant suffix, without -application.bin. Leave blank for TRMNL firmware."
+                        />
+                    @endif
+
                     <flux:checkbox wire:model.live="is_mirror" label="Mirrors Device" />
                     @if ($is_mirror)
                         <flux:select wire:model="mirror_device_id" label="Select Device to Mirror">
@@ -615,6 +654,7 @@ new class extends Component
                 :device="$device"
                 :firmwares="$this->firmwares"
                 :selected-firmware-model="$this->selected_firmware_model"
+                :custom-firmware-versions="$this->custom_firmware_versions"
                 :simulate-physical-device="$this->simulate_physical_device"
                 :timezone="$this->timezone"
                 :selectable-plugins="$this->selectablePlugins"

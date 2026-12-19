@@ -518,6 +518,7 @@ new class extends Component
             :device="$device"
             :firmwares="$this->firmwares"
             :selected-firmware-model="$this->selected_firmware_model"
+            :custom-firmware-versions="$this->custom_firmware_versions"
             :simulate-physical-device="$this->simulate_physical_device"
             :timezone="$this->timezone"
             :selectable-plugins="$this->selectablePlugins"

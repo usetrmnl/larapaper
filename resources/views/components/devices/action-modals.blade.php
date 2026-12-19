@@ -2,6 +2,7 @@
     'device',
     'firmwares',
     'selectedFirmwareModel',
+    'customFirmwareVersions',
     'simulatePhysicalDevice',
     'timezone',
     'selectablePlugins',
@@ -113,13 +114,6 @@
         </div>
 
         <form wire:submit="updateFirmware({{ $device->id }})">
-            <flux:callout variant="warning" icon="exclamation-triangle" class="mb-4">
-                <flux:callout.heading>TRMNL devices only</flux:callout.heading>
-                <flux:callout.text>
-                    OTA firmware updates are currently available only for TRMNL devices. Applying firmware to other
-                    device models may break your device.</flux:callout.text>
-            </flux:callout>
-
             <flux:button
                 variant="subtle"
                 icon="arrow-path"
@@ -129,29 +123,51 @@
                 Check for new firmware versions
             </flux:button>
 
-            <div class="mb-4">
-                <flux:select label="Device Model" wire:model.live="selected_firmware_model" required>
-                    @foreach (\App\Enums\FirmwareModel::cases() as $firmwareModel)
-                        <flux:select.option value="{{ $firmwareModel->value }}">
-                            {{ $firmwareModel->label() }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-            </div>
+            @if ($device->firmware_target !== null)
+                <div class="mb-4 space-y-2">
+                    <flux:select label="Firmware Version" wire:model="selected_custom_firmware" required>
+                        <flux:select.option value="">Choose a release</flux:select.option>
+                        @foreach ($customFirmwareVersions as $version)
+                            <flux:select.option value="{{ $version }}">{{ $version }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                    <flux:text>Target {{ $device->firmware_target }}</flux:text>
+                    @error('selected_custom_firmware')
+                        <flux:text color="red">{{ $message }}</flux:text>
+                    @enderror
+                </div>
+            @else
+                <flux:callout variant="warning" icon="exclamation-triangle" class="mb-4">
+                    <flux:callout.heading>TRMNL devices only</flux:callout.heading>
+                    <flux:callout.text>
+                        OTA firmware updates are currently available only for TRMNL devices. Applying firmware to other
+                        device models may break your device.</flux:callout.text>
+                </flux:callout>
 
-            <div class="mb-4">
-                <flux:select label="Firmware Version" wire:model="selected_firmware_id" required>
-                    @foreach ($firmwares->where('model', $selectedFirmwareModel) as $firmware)
-                        <flux:select.option value="{{ $firmware->id }}">
-                            {{ $firmware->version_tag }} {{ $firmware->latest ? '(Latest)' : '' }}
-                        </flux:select.option>
-                    @endforeach
-                </flux:select>
-            </div>
+                <div class="mb-4">
+                    <flux:select label="Device Model" wire:model.live="selected_firmware_model" required>
+                        @foreach (\App\Enums\FirmwareModel::cases() as $firmwareModel)
+                            <flux:select.option value="{{ $firmwareModel->value }}">
+                                {{ $firmwareModel->label() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </div>
 
-            <div class="mb-4">
-                <flux:checkbox wire:model="download_firmware" label="Cache Firmware on BYOS"> </flux:checkbox>
-                <flux:text class="mt-2 text-xs">Check if the Device has no internet connection.</flux:text>
-            </div>
+                <div class="mb-4">
+                    <flux:select label="Firmware Version" wire:model="selected_firmware_id" required>
+                        @foreach ($firmwares->where('model', $selectedFirmwareModel) as $firmware)
+                            <flux:select.option value="{{ $firmware->id }}">
+                                {{ $firmware->version_tag }} {{ $firmware->latest ? '(Latest)' : '' }}
+                            </flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </div>
+
+                <div class="mb-4">
+                    <flux:checkbox wire:model="download_firmware" label="Cache Firmware on BYOS"> </flux:checkbox>
+                    <flux:text class="mt-2 text-xs">Check if the Device has no internet connection.</flux:text>
+                </div>
+            @endif
 
             <div class="flex">
                 <flux:spacer />

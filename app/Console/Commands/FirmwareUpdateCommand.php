@@ -63,7 +63,7 @@ class FirmwareUpdateCommand extends Command
             label: 'Which devices should be updated?',
             options: [
                 'all' => 'ALL Devices',
-                ...Device::all()->mapWithKeys(fn ($device): array =>
+                ...Device::whereNull('firmware_target')->get()->mapWithKeys(fn ($device): array =>
                     // without _ returns index
                     ["_$device->id" => "$device->name (Current version: $device->last_firmware_version)"])->toArray(),
             ],
@@ -77,15 +77,15 @@ class FirmwareUpdateCommand extends Command
         }
 
         if (in_array('all', $devices)) {
-            $devices = Device::pluck('id')->toArray();
+            $devices = Device::whereNull('firmware_target')->pluck('id')->toArray();
         } else {
             $devices = array_map(fn ($selected): int => (int) str_replace('_', '', $selected), $devices);
         }
 
         foreach ($devices as $deviceId) {
-            Device::find($deviceId)->update(['update_firmware_id' => $firmwareVersion]);
-
-            $this->info("Device with id [$deviceId] will update firmware on next request.");
+            if (Device::whereKey($deviceId)->whereNull('firmware_target')->update(['update_firmware_id' => $firmwareVersion])) {
+                $this->info("Device with id [$deviceId] will update firmware on next request.");
+            }
         }
     }
 }
