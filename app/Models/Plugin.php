@@ -18,7 +18,9 @@ use Closure;
 use DateTimeInterface;
 use Dom\HTMLDocument;
 use Exception;
-use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\ConnectTimeoutException;
+use GuzzleHttp\Exception\NetworkTimeoutException;
+use GuzzleHttp\Exception\ResponseTimeoutException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -732,14 +734,15 @@ class Plugin extends Model
     }
 
     /**
-     * Laravel wraps Guzzle's ConnectException, whose handler context carries the cURL error number.
+     * Laravel wraps Guzzle timeout exceptions from the HTTP client.
      */
     private static function isTimeoutException(Exception $exception): bool
     {
         $guzzleException = $exception instanceof ConnectionException ? $exception->getPrevious() : null;
 
-        return $guzzleException instanceof ConnectException
-            && ($guzzleException->getHandlerContext()['errno'] ?? null) === CURLE_OPERATION_TIMEDOUT;
+        return $guzzleException instanceof ConnectTimeoutException
+            || $guzzleException instanceof NetworkTimeoutException
+            || $guzzleException instanceof ResponseTimeoutException;
     }
 
     private function parseResponse(Response $httpResponse): array

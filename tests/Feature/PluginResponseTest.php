@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Plugin;
 use Carbon\Carbon;
-use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\NetworkTimeoutException;
 use GuzzleHttp\Promise\Create;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -411,11 +411,9 @@ test('polling response exceeding wire size limit stores error placeholder', func
 
 function fakePollingTimeout(): void
 {
-    Http::fake(fn (Request $request) => Create::rejectionFor(new ConnectException(
+    Http::fake(fn (Request $request) => Create::rejectionFor(new NetworkTimeoutException(
         'cURL error 28: Operation timed out after 30001 milliseconds',
         $request->toPsrRequest(),
-        null,
-        ['errno' => CURLE_OPERATION_TIMEDOUT],
     )));
 }
 
