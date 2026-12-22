@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\DuplicatePlaylist;
 use App\Actions\SortPlaylistItem;
 use App\Enums\TextScaleLevel;
 use App\Models\Playlist;
@@ -59,6 +60,14 @@ new class extends Component
         abort_unless(auth()->user()->devices->contains($item->playlist->device), 403);
         $item->update(['is_active' => ! $item->is_active]);
         $this->devices = auth()->user()->devices()->with(['playlists.items.plugin'])->get();
+    }
+
+    public function duplicatePlaylist(Playlist $playlist): void
+    {
+        app(DuplicatePlaylist::class)->handle($playlist, auth()->user());
+
+        $this->devices = auth()->user()->devices()->with(['playlists.items.plugin'])->get();
+        Flux::toast(variant: 'success', text: 'Playlist duplicated. The copy is inactive.');
     }
 
     public function deletePlaylist(Playlist $playlist)
@@ -342,6 +351,15 @@ new class extends Component
                                                         />
                                                     </flux:tooltip>
                                                 </flux:modal.trigger>
+                                                <flux:tooltip content="Duplicate playlist" position="bottom">
+                                                    <flux:button
+                                                        icon="document-duplicate"
+                                                        variant="subtle"
+                                                        size="sm"
+                                                        wire:click="duplicatePlaylist({{ $playlist->id }})"
+                                                        aria-label="Duplicate playlist"
+                                                    />
+                                                </flux:tooltip>
                                                 <flux:modal.trigger name="delete-playlist-{{ $playlist->id }}">
                                                     <flux:button icon="trash" size="sm" aria-label="Delete playlist" />
                                                 </flux:modal.trigger>
