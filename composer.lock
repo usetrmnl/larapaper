@@ -289,16 +289,16 @@
         },
         {
             "name": "bnussbau/laravel-trmnl-blade",
-            "version": "3.4.7",
+            "version": "3.4.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bnussbau/trmnl-blade.git",
-                "reference": "6e623edc1b2779e9f889a1cc46b38d241bee143f"
+                "reference": "fdcabb10e50a20d293e40b70d30c699377044b9f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bnussbau/trmnl-blade/zipball/6e623edc1b2779e9f889a1cc46b38d241bee143f",
-                "reference": "6e623edc1b2779e9f889a1cc46b38d241bee143f",
+                "url": "https://api.github.com/repos/bnussbau/trmnl-blade/zipball/fdcabb10e50a20d293e40b70d30c699377044b9f",
+                "reference": "fdcabb10e50a20d293e40b70d30c699377044b9f",
                 "shasum": ""
             },
             "require": {
@@ -353,7 +353,7 @@
             ],
             "support": {
                 "issues": "https://github.com/bnussbau/trmnl-blade/issues",
-                "source": "https://github.com/bnussbau/trmnl-blade/tree/3.4.7"
+                "source": "https://github.com/bnussbau/trmnl-blade/tree/3.4.8"
             },
             "funding": [
                 {
@@ -369,8 +369,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-23T20:03:01+00:00",
-            "published-time": "2026-11-23T20:05:02+00:00"
+            "time": "2026-12-22T10:58:36+00:00",
+            "published-time": "2026-12-22T11:02:05+00:00"
         },
         {
             "name": "bnussbau/trmnl-liquid-laravel",
