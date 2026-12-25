@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 test('local public disk matches asset helper when APP_URL is not set (localhost)', function (): void {
@@ -37,4 +38,9 @@ test('public disk does not use asset helper when s3 is set', function (): void {
     $url = Storage::disk('public')->url('images/image.png');
 
     expect($url)->toBe('https://s3.amazonaws.com/my-bucket/images/image.png');
+});
+
+test('the private disk has no upload or download route', function (): void {
+    expect(Route::has('storage.local'))->toBeFalse()
+        ->and(Route::has('storage.local.upload'))->toBeFalse();
 });
