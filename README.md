@@ -136,7 +136,7 @@ Curious what others are building — or want to share your setup? Check out the 
 
 ## Support & Contributing
 
-LaraPaper is maintained voluntarily by [@bnussbau](https://github.com/bnussbau). If LaraPaper powers your displays, consider supporting ongoing development via [GitHub Sponsors](https://github.com/sponsors/bnussbau), [Buy Me a Coffee](https://www.buymeacoffee.com/bnussbau), or see the [Support page](https://usetrmnl.github.io/larapaper/support/) (including a $15 TRMNL referral discount).
+LaraPaper is maintained voluntarily by [@bnussbau](https://github.com/bnussbau). If LaraPaper powers your displays, consider supporting ongoing development via [GitHub Sponsors](https://github.com/sponsors/bnussbau), [Buy Me a Coffee](https://www.buymeacoffee.com/bnussbau), or purchase a TRMNL device through the [referral link](https://trmnl.com/?ref=laravel-trmnl) and use code `laravel-trmnl` at checkout for a $15 discount.
 
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
