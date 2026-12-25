@@ -26,6 +26,7 @@ WORKDIR /var/www/html
 # Copy the application files
 COPY --chown=www-data:www-data . /var/www/html
 COPY --chown=www-data:www-data .env.example .env
+COPY --chmod=755 docker/entrypoint.d/ /etc/entrypoint.d/
 
 # Install the composer dependencies
 # --no-cache: keep the Composer download cache (~35 MB) out of the image

@@ -2,6 +2,7 @@
 /.github
 /.phpunit.cache
 /database/*.sqlite
+/database/storage/app.key
 /bootstrap/cache/*
 /node_modules
 /public/build

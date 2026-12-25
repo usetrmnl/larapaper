@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Exceptions\PublicAppKeyException;
 use App\Services\OidcProvider;
 use App\Services\Plugin\Transform\HttpTransformProvider;
 use App\Services\Plugin\Transform\LocalTransformProvider;
 use App\Services\Plugin\Transform\TransformProvider;
 use App\Services\Plugin\Transform\TransformService;
 use App\Services\QrCodeService;
+use App\Support\AppKey;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Request;
@@ -35,6 +37,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (! $this->app->runningInConsole() && AppKey::isPublic(config('app.key'))) {
+            throw new PublicAppKeyException;
+        }
+
         if (app()->isProduction() && config('app.force_https')) {
             URL::forceScheme('https');
         }

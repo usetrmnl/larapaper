@@ -11,6 +11,7 @@ Open the repository in VS Code with the **Dev Containers** extension. The devcon
 
 ```bash
 cp .env.example.local .env
+php artisan key:generate
 php artisan migrate --seed
 php artisan storage:link
 ```

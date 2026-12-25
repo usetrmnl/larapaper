@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\AppKey;
+
 return [
 
     /*
@@ -97,11 +99,13 @@ return [
 
     'cipher' => 'AES-256-CBC',
 
-    'key' => env('APP_KEY'),
+    'key' => AppKey::resolve(env('APP_KEY')),
 
     'previous_keys' => [
         ...array_filter(
-            explode(',', env('APP_PREVIOUS_KEYS', ''))
+            explode(',', env('APP_PREVIOUS_KEYS', '')),
+            // Previous keys still validate signed URLs, so the public key must never be one.
+            fn (string $key): bool => $key !== '' && ! AppKey::isPublic($key)
         ),
     ],
 

@@ -93,7 +93,7 @@ LaraPaper runs anywhere Docker is supported — Raspberry Pi, NAS, homelab mini 
 
 - **Docker Compose (Recommended)** 
   * Grab [docker/prod/docker-compose.yml](docker/prod/docker-compose.yml), 
-  * Generate an `APP_KEY`: `php artisan key:generate --show`, or `echo "base64:$(openssl rand -base64 32)"`
+  * Optional: set your own `APP_KEY` (`echo "base64:$(openssl rand -base64 32)"`). Without one, the container generates a random key and keeps it in the `database` volume.
   * run `docker compose up -d`. 
   * See the [Hosting guide](https://usetrmnl.github.io/larapaper/getting-started/installation/).
 - **Home Assistant App** — Install **LaraPaper (BYOS)** directly inside Home Assistant via [usetrmnl/trmnl-home-assistant](https://github.com/usetrmnl/trmnl-home-assistant). See the [Home Assistant guide](https://usetrmnl.github.io/larapaper/getting-started/home-assistant/).

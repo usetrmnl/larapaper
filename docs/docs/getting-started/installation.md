@@ -15,20 +15,25 @@ LaraPaper is meant to run as a **single-user** server on a VPS or in a homelab. 
 
 Use the production compose file at [docker/prod/docker-compose.yml](https://github.com/usetrmnl/larapaper/blob/main/docker/prod/docker-compose.yml).
 
-For production, generate an application key and set it in your environment:
+When `APP_KEY` is not set, the container generates a random key on its first start and keeps it in the `database` volume as `app.key`. To choose the key yourself, set `APP_KEY=` in your environment (include the `base64:` prefix):
 
 ```bash
-php artisan key:generate --show
+echo "base64:$(openssl rand -base64 32)"
 ```
 
-Set `APP_KEY=` in your environment (should start with prefix `base64`). The first account can always be created. Further signup needs `MULTIUSER_REGISTRATION_ENABLED=1` (see [Environment variables](./environment-variables)).
+To replace a key later, set the new one as `APP_KEY` and the old one as `APP_PREVIOUS_KEYS`, so two-factor logins keep working. Never list a key that others may know: links signed with a previous key are still accepted.
+
+The first account can always be created. Further signup needs `MULTIUSER_REGISTRATION_ENABLED=1` (see [Environment variables](./environment-variables)).
 
 ### Backup database
 
 ```bash
 docker ps   # find the LaraPaper container id
 docker cp {{CONTAINER_ID}}:/var/www/html/database/storage/database.sqlite database_backup.sqlite
+docker cp {{CONTAINER_ID}}:/var/www/html/database/storage/app.key app_key_backup   # only when APP_KEY is not set
 ```
+
+Two-factor logins only work with the key they were created with, so keep both files together and private.
 
 ### Update
 
