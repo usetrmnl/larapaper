@@ -77,12 +77,30 @@ class RunDeviceDisplayCycle
             ];
         }
 
-        return [
+        $screen = [
             'image_path' => $imagePath,
             'refresh_time_override' => $refreshTimeOverride,
             'screen_identity' => $identity,
             'screen_prefix' => $prefix,
         ];
+        $this->rememberScreen($device, $screen);
+
+        return $screen;
+    }
+
+    /**
+     * Keep the last two different screens sent to the device, newest first.
+     *
+     * @param  array{image_path: string, refresh_time_override: ?int, screen_identity: string, screen_prefix: string}  $screen
+     */
+    private function rememberScreen(Device $device, array $screen): void
+    {
+        $previous = array_find(
+            $device->recent_screens ?? [],
+            fn (array $recent): bool => $recent['image_path'] !== $screen['image_path'],
+        );
+
+        $device->update(['recent_screens' => array_filter([$screen, $previous])]);
     }
 
     /**
