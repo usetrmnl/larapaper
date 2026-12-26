@@ -13,6 +13,7 @@ use App\Services\DeviceScreenFilename;
 use App\Services\ImageGenerationService;
 use Exception;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class RunDeviceDisplayCycle
 {
@@ -30,9 +31,11 @@ class RunDeviceDisplayCycle
      * DeviceScreenFilename can name it stably across re-renders — the firmware
      * uses that name to browse its cached screen history.
      *
+     * A special function that shows a recent screen again leaves the playlist alone.
+     *
      * @return array{image_path: ?string, refresh_time_override: ?int, screen_identity: string, screen_prefix: string}
      */
-    public function handle(Device $device): array
+    public function handle(Device $device, ?string $specialFunction = null): array
     {
         if ($device->isPauseActive()) {
             return [
@@ -50,6 +53,11 @@ class RunDeviceDisplayCycle
                 'screen_identity' => 'sleep',
                 'screen_prefix' => DeviceScreenFilename::PREFIX_SYSTEM,
             ];
+        }
+
+        $recentScreen = $this->recentScreen($device, $specialFunction);
+        if ($recentScreen !== null) {
+            return $recentScreen;
         }
 
         $refreshTimeOverride = null;
@@ -86,6 +94,28 @@ class RunDeviceDisplayCycle
         $this->rememberScreen($device, $screen);
 
         return $screen;
+    }
+
+    /**
+     * The screen a special function shows again: the previous one for a rewind, else the
+     * current one. Null when there is none to show, so the device gets the next screen.
+     *
+     * @return array{image_path: string, refresh_time_override: ?int, screen_identity: string, screen_prefix: string}|null
+     */
+    private function recentScreen(Device $device, ?string $specialFunction): ?array
+    {
+        [$current, $previous] = array_pad($device->recent_screens ?? [], 2, null);
+
+        $candidates = match ($specialFunction) {
+            'rewind' => [$previous, $current],
+            'sleep', 'add_wifi' => [$current],
+            default => [],
+        };
+
+        return array_find(
+            $candidates,
+            fn (?array $screen): bool => $screen !== null && Storage::disk('public')->exists($screen['image_path']),
+        );
     }
 
     /**
