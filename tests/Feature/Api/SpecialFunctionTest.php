@@ -51,10 +51,13 @@ function addImageWebhook(Playlist $playlist, int $order = 1): Plugin
     return $plugin;
 }
 
-function pushImage(Plugin $plugin): string
+function pushImage(Plugin $plugin, ?int $width = null): string
 {
+    // A width of its own makes it a different picture
+    static $nextWidth = 800;
+
     test()->post("/api/plugins/{$plugin->uuid}/webhook", [
-        'image' => UploadedFile::fake()->image('screen.png', 800, 480),
+        'image' => UploadedFile::fake()->image('screen.png', $width ?? $nextWidth++, 480),
     ])->assertOk();
 
     return $plugin->fresh()->current_image;
@@ -126,6 +129,19 @@ test('rewind returns an image that a newer upload to the same plugin replaced', 
     expect(requestDisplay($this->device, 'rewind')->json('image_url'))->toContain($first)
         ->and(requestDisplay($this->device)->json('image_url'))->toContain($third)
         ->and(requestDisplay($this->device, 'rewind')->json('image_url'))->toContain($second);
+});
+
+test('the same picture under a new name is not a screen of its own', function (): void {
+    $plugin = addImageWebhook($this->playlist);
+    $first = pushImage($plugin, 700);
+    requestDisplay($this->device);
+    pushImage($plugin, 701);
+    requestDisplay($this->device);
+    $secondAgain = pushImage($plugin, 701);
+    requestDisplay($this->device);
+
+    expect(requestDisplay($this->device, 'true')->json('image_url'))->toContain($secondAgain)
+        ->and(requestDisplay($this->device, 'rewind')->json('image_url'))->toContain($first);
 });
 
 test('rewind redraws the current screen when there is no previous one', function (): void {

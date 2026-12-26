@@ -119,15 +119,18 @@ class RunDeviceDisplayCycle
     }
 
     /**
-     * Keep the last two different screens sent to the device, newest first.
+     * Keep the last two different screens sent to the device, newest first. The same picture
+     * counts once, even if it has been uploaded or rendered again.
      *
      * @param  array{image_path: string, refresh_time_override: ?int, screen_identity: string, screen_prefix: string}  $screen
      */
     private function rememberScreen(Device $device, array $screen): void
     {
+        $disk = Storage::disk('public');
+        $checksum = $disk->checksum($screen['image_path']);
         $previous = array_find(
             $device->recent_screens ?? [],
-            fn (array $recent): bool => $recent['image_path'] !== $screen['image_path'],
+            fn (array $recent): bool => $disk->checksum($recent['image_path']) !== $checksum,
         );
 
         $device->update(['recent_screens' => array_filter([$screen, $previous])]);
