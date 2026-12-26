@@ -20,6 +20,9 @@ USER root
 
 COPY --chown=www-data:www-data --from=bnussbau/trmnl-liquid-cli:0.3.0 /usr/local/bin/trmnl-liquid-cli /usr/local/bin/
 
+# The firmware sends a `special_function` header; nginx drops names with underscores by default
+RUN echo 'underscores_in_headers on;' > /etc/nginx/conf.d/underscores-in-headers.conf
+
 # Set the working directory
 WORKDIR /var/www/html
 

@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
  * @property-read Device|null $mirrorDevice
  * @property-read bool $update_firmware
  * @property ScaleLevel|null $scale_level
+ * @property list<array{image_path: string, refresh_time_override: ?int, screen_identity: string, screen_prefix: string}>|null $recent_screens
  */
 class Device extends Model
 {
@@ -60,6 +61,7 @@ class Device extends Model
         'pause_until' => 'datetime',
         'maximum_compatibility' => 'boolean',
         'scale_level' => ScaleLevel::class,
+        'recent_screens' => 'array',
     ];
 
     public function getBatteryPercentAttribute(): int|float

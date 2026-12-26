@@ -6,6 +6,7 @@ use App\Actions\Api\ResolveDeviceByApiKey;
 use App\Actions\Api\RunDeviceDisplayCycle;
 use App\Actions\Api\UpdateDeviceTelemetry;
 use App\Http\Controllers\Controller;
+use App\Models\Device;
 use App\Services\DeviceScreenFilename;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,8 @@ class DisplayController extends Controller
 
         $this->updateTelemetry->handle($request, $device);
 
-        $cycle = $this->runDisplayCycle->handle($device);
+        $specialFunction = $this->requestedSpecialFunction($request, $device);
+        $cycle = $this->runDisplayCycle->handle($device, $specialFunction);
 
         $imagePath = $cycle['image_path'];
         $refreshTimeOverride = $cycle['refresh_time_override'];
@@ -53,6 +55,18 @@ class DisplayController extends Controller
             'maximum_compatibility' => $device->maximum_compatibility,
         ];
 
+        // The firmware only acts on a special function when `action` confirms it. It takes the
+        // previous screen as "guest_mode": "rewind" would redraw a local file it never writes.
+        $action = match ($specialFunction) {
+            'rewind' => 'guest_mode',
+            'sleep', 'add_wifi' => $specialFunction,
+            default => null,
+        };
+
+        if ($action !== null) {
+            $response['action'] = $action;
+        }
+
         if (config('services.trmnl.image_url_timeout')) {
             $response['image_url_timeout'] = config('services.trmnl.image_url_timeout');
         }
@@ -62,5 +76,15 @@ class DisplayController extends Controller
         }
 
         return response()->json($response);
+    }
+
+    /**
+     * The firmware sends the function's name, or "true" for the one assigned to the button.
+     */
+    private function requestedSpecialFunction(Request $request, Device $device): ?string
+    {
+        $specialFunction = $request->header('special_function');
+
+        return $specialFunction === 'true' ? $device->special_function ?? 'sleep' : $specialFunction;
     }
 }
