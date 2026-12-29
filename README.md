@@ -27,7 +27,7 @@
   <a href="https://trendshift.io/repositories/22936?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-22936" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/22936/daily?language=PHP" alt="usetrmnl/larapaper | Trendshift" width="250" height="55" /></a>
 </p>
 
-With over **600k downloads** and **400+ stars**, LaraPaper is the most popular community-driven BYOS (Bring Your Own Server) for TRMNL. Run it on a Raspberry Pi, NAS, VPS, or as Home Assistant App, to power a single screen in your hallway or an entire fleet of e-paper displays.
+With over **700k downloads** and **500+ stars**, LaraPaper is the most popular community-driven BYOS (Bring Your Own Server) for TRMNL. Run it on a Raspberry Pi, NAS, VPS, or as Home Assistant App, to power a single screen in your hallway or an entire fleet of e-paper displays.
 
 <p align="center">
   <picture>
