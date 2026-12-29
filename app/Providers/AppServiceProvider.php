@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Exceptions\PublicAppKeyException;
+use App\Livewire\RejectUnsafeIslandTokens;
 use App\Services\OidcProvider;
 use App\Services\Plugin\Transform\HttpTransformProvider;
 use App\Services\Plugin\Transform\LocalTransformProvider;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Socialite\Facades\Socialite;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +27,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Livewire ignores hooks that are added after its own boot, so this cannot move to boot().
+        Livewire::componentHook(RejectUnsafeIslandTokens::class);
+
         $this->app->bind('qr-code', fn (): QrCodeService => new QrCodeService);
 
         $this->app->bind(TransformProvider::class, fn (Application $app): TransformProvider => TransformService::usesLocalProvider()
