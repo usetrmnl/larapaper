@@ -10,6 +10,12 @@ use Illuminate\Support\Str;
 
 class ResolveDeviceByMacAddress
 {
+    /** TRMNL firmware sends its board name in the `Model` header, not the catalog name. */
+    private const FIRMWARE_MODEL_NAMES = [
+        'og_4clr' => 'og_bwry',
+        'x' => 'v2',
+    ];
+
     /**
      * Resolve or auto-provision a device by its MAC address header (`id`).
      *
@@ -42,7 +48,8 @@ class ResolveDeviceByMacAddress
             return null;
         }
 
-        $modelName = $request->header('model-id');
+        $modelName = $request->header('model-id')
+            ?? self::FIRMWARE_MODEL_NAMES[$request->header('model', '')] ?? null;
         $deviceModel = $modelName
             ? DeviceModel::where('name', $modelName)->first()
             : null;
