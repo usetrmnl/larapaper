@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\FirmwareModel;
 use App\Enums\TextScaleLevel;
 use App\Jobs\GenerateScreenJob;
 use App\Models\Device;
@@ -2130,6 +2131,29 @@ test('setup endpoint assigns device model when model-id header is provided', fun
     $device = Device::where('mac_address', '00:11:22:33:44:55')->first();
     expect($device)->not->toBeNull()
         ->and($device->device_model_id)->toBe($deviceModel->id);
+});
+
+test('setup endpoint assigns the device model and firmware from the model header sent by TRMNL firmware', function (string $header, string $modelName, FirmwareModel $firmwareModel): void {
+    User::factory()->autoJoinEnabled()->create();
+    $deviceModel = DeviceModel::query()->where('name', $modelName)->first()
+        ?? DeviceModel::factory()->create(['name' => $modelName]);
+
+    $this->withHeaders(['id' => '00:11:22:33:44:55', 'model' => $header])->get('/api/setup')->assertOk();
+
+    $device = Device::where('mac_address', '00:11:22:33:44:55')->sole();
+    expect($device->device_model_id)->toBe($deviceModel->id)
+        ->and(FirmwareModel::forDevice($device))->toBe($firmwareModel);
+})->with([
+    'OG B/W/R/Y' => ['og_4clr', 'og_bwry', FirmwareModel::TrmnlBwry],
+    'X' => ['x', 'v2', FirmwareModel::TrmnlX],
+]);
+
+test('setup endpoint leaves the device model empty for other firmware model headers', function (): void {
+    User::factory()->autoJoinEnabled()->create();
+
+    $this->withHeaders(['id' => '00:11:22:33:44:55', 'model' => 'og'])->get('/api/setup')->assertOk();
+
+    expect(Device::where('mac_address', '00:11:22:33:44:55')->sole()->device_model_id)->toBeNull();
 });
 
 test('setup endpoint handles non-existent device model gracefully', function (): void {
