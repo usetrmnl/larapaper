@@ -1274,6 +1274,14 @@ class Plugin extends Model
     }
 
     /**
+     * Issue a new uuid. Webhook and alias URLs are built from it, so the old URLs stop working.
+     */
+    public function rotateUuid(): void
+    {
+        $this->update(['uuid' => (string) Str::uuid()]);
+    }
+
+    /**
      * Duplicate the plugin, copying all attributes and handling render_markup_view
      *
      * @param  int|null  $userId  Optional user ID for the duplicate. If not provided, uses the original plugin's user_id.

@@ -166,3 +166,18 @@ test('instance cannot be added to another users device or playlist', function ()
     expect($foreignPlaylist->fresh()->items)->toBeEmpty()
         ->and($ownDevice->playlists()->count())->toBe(0);
 });
+
+test('rotating the image webhook url issues a new uuid', function (): void {
+    $user = User::factory()->create();
+    $plugin = Plugin::factory()->imageWebhook()->create(['user_id' => $user->id]);
+    $this->actingAs($user);
+    $oldUrl = route('api.plugins.webhook', ['plugin' => $plugin]);
+
+    $component = Livewire::test('plugins.type-instance', ['type' => 'image_webhook', 'plugin' => $plugin])
+        ->call('rotateWebhookUrl');
+
+    $newUrl = route('api.plugins.webhook', ['plugin' => $plugin->fresh()]);
+
+    expect($newUrl)->not->toBe($oldUrl);
+    $component->assertSee($newUrl, false)->assertDontSee($oldUrl, false);
+});

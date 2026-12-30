@@ -1046,6 +1046,15 @@ PHP,
         $this->redirect(route('plugins.index'));
     }
 
+    public function rotateWebhookUrl(): void
+    {
+        abort_unless(auth()->user()->plugins->contains($this->plugin), 403);
+        $this->plugin->rotateUuid();
+
+        Flux::modal('rotate-webhook-url')->close();
+        Flux::toast(variant: 'success', text: 'New webhook URL generated. Update it in the service that pushes data.');
+    }
+
     #[On('config-updated')]
     public function refreshPlugin(): void
     {
@@ -1401,7 +1410,7 @@ PHP,
             </div>
         </flux:modal>
 
-        <livewire:plugins.recipes.settings :plugin="$plugin" />
+        <livewire:plugins.recipes.settings :plugin="$plugin" wire:key="recipe-settings-{{ $plugin->uuid }}" />
 
         <livewire:plugins.config-modal :plugin="$plugin" />
 
@@ -1679,15 +1688,10 @@ PHP,
                         </div>
                     @elseif ($data_strategy === 'webhook')
                         <div class="mb-4">
-                            <flux:field>
-                                <flux:label>Webhook URL</flux:label>
-                                <flux:input
-                                    :value="route('api.custom_plugins.webhook', ['plugin' => $plugin->uuid])"
-                                    class="mt-1 block w-full font-mono"
-                                    readonly
-                                    copyable
-                                />
-                            </flux:field>
+                            <x-plugins.webhook-url
+                                :url="route('api.custom_plugins.webhook', ['plugin' => $plugin->uuid])"
+                                :alias-enabled="(bool) $plugin->alias"
+                            />
                             <flux:modal.trigger name="webhook-instructions">
                                 <flux:button class="mt-3 w-full" icon="information-circle">
                                     How to push data?

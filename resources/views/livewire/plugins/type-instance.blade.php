@@ -195,6 +195,15 @@ new class extends Component
         $this->redirect(route('plugins.type', ['type' => $this->type]));
     }
 
+    public function rotateWebhookUrl(): void
+    {
+        abort_unless(auth()->user()->plugins->contains($this->plugin), 403);
+        $this->plugin->rotateUuid();
+
+        Flux::modal('rotate-webhook-url')->close();
+        Flux::toast(variant: 'success', text: 'New webhook URL generated. Update it in the service that pushes data.');
+    }
+
     public function getImagePath(): ?string
     {
         if (! $this->plugin->current_image) {
