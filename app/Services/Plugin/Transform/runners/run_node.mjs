@@ -9,8 +9,10 @@
  *
  * User code never runs in this realm: it is evaluated in a fresh node:vm context whose
  * global object has a null prototype and which only ever receives and returns strings.
- * The context has no `process`, `require`, `import()` or sockets, and code generation from
- * strings and WebAssembly are disabled for it. The web APIs it does get (fetch, timers,
+ * The context is not given `process`, `require`, `import()` or sockets, and code generation from
+ * strings and WebAssembly are disabled for it. This is hardening, not a trust boundary: it keeps
+ * ordinary transforms contained, but a script written to break out of the context may still reach
+ * this realm, so run untrusted recipes on an external provider instead. The web APIs it does get (fetch, timers,
  * AbortController, TextEncoder, URL, URLSearchParams, ...) are implemented inside the context by `sandboxBootstrap`:
  * `fetch()` only queues a request description that PHP performs, and timers are scheduled
  * by this runner within the transform's time budget.

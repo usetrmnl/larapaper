@@ -48,7 +48,8 @@ return [
 
     'transform' => [
         // `local` runs JavaScript transforms with the Node.js binary on this host;
-        // `http` uses an external runner implementing POST /run. Unset disables transforms.
+        // `http` uses an external runner implementing POST /run. The default is `local`
+        // when unset; set TRANSFORM_PROVIDER= (empty) to disable transforms.
         'provider' => env('TRANSFORM_PROVIDER', 'local'),
         'runner_url' => env('TRANSFORM_RUNNER_URL', 'http://transform:3000'),
         'runner_token' => env('TRANSFORM_RUNNER_TOKEN'),

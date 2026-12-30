@@ -23,17 +23,21 @@ Set `TRANSFORM_PROVIDER=local`. JavaScript transforms then run with the Node.js 
 
 | Setting | Description | Default |
 | --- | --- | --- |
-| `TRANSFORM_PROVIDER` | `local` enables the local provider | unset |
+| `TRANSFORM_PROVIDER` | `local` enables the local provider; `http` uses an [external runner](#external-transform-runner) | `local` |
 | `TRANSFORM_TIMEOUT_SECONDS` | Max seconds for one transform | `5` |
 | `TRANSFORM_MEMORY_LIMIT_MB` | Max JavaScript heap for one transform | `128` |
 | `TRANSFORM_MAX_OUTPUT_BYTES` | Max size of the result and console output | `1048576` |
 | `TRANSFORM_NODE_BINARY` | Name or absolute path of the Node.js binary | `node` |
 | `TRANSFORM_ALLOW_NETWORK` | `false` makes `fetch()` in transforms fail | `true` |
 
-Each run is isolated in two layers:
+The local provider is the default: if `TRANSFORM_PROVIDER` is not set, JavaScript transforms run on this host. Set `TRANSFORM_PROVIDER=` (empty) to turn transforms off entirely.
+
+Each run goes through two layers of hardening:
 
 - **A new Node.js process per run**, started with an empty environment (no `APP_KEY`, database credentials or other variables) under Node's permission model without any grants: no filesystem access, child processes, workers or native addons. Code generation from strings is disabled, and the timeout, heap and output limits above apply.
-- **A fresh JavaScript context inside that process.** The script has no `process`, `require`, `import()`, sockets, `WebAssembly` or shared memory, and nothing is shared between runs or between users.
+- **A fresh JavaScript context inside that process.** The script is not given `process`, `require`, `import()`, sockets, `WebAssembly` or shared memory, and nothing is shared between runs or between users.
+
+These layers remove the obvious ways out of the context and keep ordinary recipes contained. They are defence in depth, not a trust boundary — see the note below before letting people you do not fully trust author or import recipes.
 
 The script gets the parts of the TRMNL Node runtime that transforms use, implemented inside the sandbox: `fetch` (below), `setTimeout`/`setInterval`, `AbortController`/`AbortSignal`, `TextEncoder`/`TextDecoder` (UTF-8), `atob`/`btoa`, `queueMicrotask`, `console` and `Intl`. Timers run in real time within `TRANSFORM_TIMEOUT_SECONDS`. Typed arrays and `ArrayBuffer` are available, with their combined size capped at `TRANSFORM_MEMORY_LIMIT_MB`. An `if (require.main === module)` block for local testing is skipped.
 
@@ -51,7 +55,9 @@ async function run(input) {
 
 Use `console.log` for debugging.
 
-This is a restricted runtime, not an OS-level sandbox: the process runs as the same OS user as LaraPaper and has no CPU quota beyond the timeout. If you do not trust the people who write recipes on your instance, run transforms on an external runner instead.
+This is a restricted runtime, not an OS-level sandbox, and not a boundary you should rely on against a hostile recipe author. The process runs as the same OS user as LaraPaper and has no CPU quota beyond the timeout. The JavaScript context is hardened rather than sealed: a recipe written to break out of it — rather than merely run inside it — may be able to reach the surrounding Node.js process, and from there the host filesystem, other processes, and the local network (for example php-fpm, which runs PHP as the web server user). The same applies in [multi-user mode](/getting-started/environment-variables#security): a second account's transform runs with no more isolation than the owner's, so multi-user mode does not contain it.
+
+Only run the local provider where you trust everyone who can author or import a recipe, including recipes imported from a ZIP archive or the TRMNL catalog, since those carry transform code too. If you do not trust them, run transforms on an [external runner](#external-transform-runner) instead, where each run is contained in its own sandbox.
 
 ### External transform runner
 

@@ -26,7 +26,7 @@ description: LaraPaper environment configuration reference.
 | `TOGGLE_MCP` | Default for the MCP Server lab flag | `false` |
 | `TOGGLE_PRERENDER_PLAYLIST_ITEMS` | Default for the Pre-render playlist items lab flag | `false` |
 | `TOGGLE_PUPPETEER_PIPE` | Default for the [Chromium over a pipe](/lab/puppeteer-pipe) lab flag | `false` |
-| `TRANSFORM_PROVIDER` | `local` runs JavaScript [transforms](/usage/transform) with Node.js in the container; `http` uses an external runner | `null` |
+| `TRANSFORM_PROVIDER` | `local` runs JavaScript [transforms](/usage/transform) with Node.js in the container; `http` uses an external runner. When unset it stays `local`; set it empty to disable transforms | `local` |
 | `TRANSFORM_RUNNER_URL` | Base URL of the transform runner | `http://transform:3000` |
 | `TRANSFORM_RUNNER_TOKEN` | Optional bearer token sent to the runner | `null` |
 | `TRANSFORM_TIMEOUT_SECONDS` | Max seconds for one transform | `5` |
@@ -84,3 +84,5 @@ LaraPaper is built for a single user on a VPS or in a homelab. Multi-user mode i
 The first account can always be created. After that, signup stays closed unless `MULTIUSER_REGISTRATION_ENABLED` is on.
 
 User-authored Blade templates are compiled to PHP. In single-user mode that stays available, because the only account is the person running the server. In multi-user mode Blade is not compiled unless `INSECURE_BLADE_ALLOW_PHP_EXECUTION=1`. Setting `INSECURE_BLADE_ALLOW_PHP_EXECUTION=0` disables Blade in single-user mode as well. Turning the flag on means any registered user can execute PHP as the web server user. That includes reading `.env`, configuration, and other users' data. Liquid templates stay available either way.
+
+JavaScript [transforms](/usage/transform) run by default (`TRANSFORM_PROVIDER` is `local` unless you change it). The local provider is a restricted runtime, not a security boundary: a recipe written to break out of its JavaScript context can run as the web server user, with the same reach as the Blade case above. In multi-user mode a transform from any account runs with no extra isolation, so it is not contained by the account it belongs to. Recipes imported from a ZIP archive or the TRMNL catalog carry transform code too.
