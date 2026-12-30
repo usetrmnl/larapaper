@@ -143,6 +143,47 @@ it('user model has oidc_sub fillable', function (): void {
     expect($user->getFillable())->toContain('oidc_sub');
 });
 
+function signInWithOidcAs(array $userData): Illuminate\Testing\TestResponse
+{
+    $provider = Mockery::mock();
+    $provider->shouldReceive('user')->andReturn(mockSocialiteUser($userData));
+    $manager = Mockery::mock();
+    $manager->shouldReceive('driver')->with('oidc')->andReturn($provider);
+    Socialite::swap($manager);
+
+    return test()->get(route('auth.oidc.callback'));
+}
+
+it('links an existing account when the provider verified the email', function (): void {
+    $owner = User::factory()->create(['email' => 'owner@example.com', 'oidc_sub' => null]);
+
+    signInWithOidcAs(['id' => 'owner-sub', 'email' => 'owner@example.com'])
+        ->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($owner);
+    expect($owner->fresh()->oidc_sub)->toBe('owner-sub');
+});
+
+it('does not link an existing account by an unverified email', function (mixed $claim): void {
+    $owner = User::factory()->create(['email' => 'owner@example.com', 'oidc_sub' => null]);
+
+    signInWithOidcAs(['id' => 'other-sub', 'email' => 'owner@example.com', 'email_verified' => $claim])
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+    expect($owner->fresh()->oidc_sub)->toBeNull();
+})->with([false, 'false', null]);
+
+it('does not replace the subject of an account that is already linked', function (): void {
+    $owner = User::factory()->create(['email' => 'owner@example.com', 'oidc_sub' => 'owner-sub']);
+
+    signInWithOidcAs(['id' => 'other-sub', 'email' => 'owner@example.com'])
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+    expect($owner->fresh()->oidc_sub)->toBe('owner-sub');
+});
+
 /**
  * Mock a Socialite user for testing.
  *
@@ -155,6 +196,7 @@ function mockSocialiteUser(array $userData = []): SocialiteUser
         'name' => 'Test User',
         'email' => 'test@example.com',
         'avatar' => null,
+        'email_verified' => true,
     ];
 
     $userData = array_merge($defaultData, $userData);
@@ -165,6 +207,7 @@ function mockSocialiteUser(array $userData = []): SocialiteUser
     $socialiteUser->shouldReceive('getName')->andReturn($userData['name']);
     $socialiteUser->shouldReceive('getEmail')->andReturn($userData['email']);
     $socialiteUser->shouldReceive('getAvatar')->andReturn($userData['avatar']);
+    $socialiteUser->shouldReceive('getRaw')->andReturn(['email_verified' => $userData['email_verified']]);
 
     return $socialiteUser;
 }

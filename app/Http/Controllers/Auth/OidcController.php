@@ -101,9 +101,13 @@ class OidcController extends Controller
             return $user;
         }
 
-        // If not found by OIDC sub, try to find by email
-        if ($oidcUser->getEmail()) {
-            $user = User::where('email', $oidcUser->getEmail())->first();
+        // If not found by OIDC sub, try to find by email. Only an address the
+        // provider has verified proves ownership, and an account that is already
+        // linked to another subject is never re-linked.
+        $emailVerified = filter_var($oidcUser->getRaw()['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        if ($emailVerified && $oidcUser->getEmail()) {
+            $user = User::where('email', $oidcUser->getEmail())->whereNull('oidc_sub')->first();
 
             if ($user) {
                 // Link the existing user with OIDC

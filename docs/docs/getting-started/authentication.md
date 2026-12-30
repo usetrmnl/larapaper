@@ -59,7 +59,7 @@ With `OIDC_ENABLED=true` and a client ID, secret, and endpoint set, the login pa
 On each successful login LaraPaper matches an account in this order:
 
 1. An existing user with the same OIDC subject (`oidc_sub`). Name and email are updated from the provider when those claims are present.
-2. Otherwise, an existing user with the same email. That account is linked by storing `oidc_sub`.
+2. Otherwise, an existing user with the same email, if the provider reports `email_verified: true` and the account is not yet linked to another OIDC subject. That account is linked by storing `oidc_sub`. Providers that omit `email_verified` cannot link existing accounts by email.
 3. Otherwise, a new user is created. The email is treated as verified. The account gets a random password because sign-in goes through the provider. If the provider omits an email, the address `{subject}@oidc.local` is used.
 
 Users linked to OIDC do not see **Password & 2FA** in Settings, so they cannot add passkeys there.
