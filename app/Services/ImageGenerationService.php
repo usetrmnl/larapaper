@@ -496,7 +496,9 @@ class ImageGenerationService
         $activeDeviceImageUuids = Device::pluck('current_screen_image')->filter()->toArray();
         $activeOfflineImageUuids = Device::pluck('offline_screen_image')->filter()->toArray();
         $activePluginImageUuids = Plugin::pluck('current_image')->filter()->toArray();
-        $activeImageUuids = array_merge($activeDeviceImageUuids, $activeOfflineImageUuids, $activePluginImageUuids);
+        $recentScreenImageUuids = Device::pluck('recent_screens')->filter()->flatten(1)
+            ->map(fn (array $screen): string => pathinfo((string) $screen['image_path'], PATHINFO_FILENAME))->toArray();
+        $activeImageUuids = array_merge($activeDeviceImageUuids, $activeOfflineImageUuids, $activePluginImageUuids, $recentScreenImageUuids);
 
         $files = Storage::disk('public')->files('/images/generated/');
         foreach ($files as $file) {

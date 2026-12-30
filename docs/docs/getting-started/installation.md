@@ -64,6 +64,17 @@ location /larapaper/ {
 }
 ```
 
+## Special functions behind Nginx
+
+Devices ask for a special function (a button double-click, a tap on the left of the TRMNL X touch
+bar) in a `special_function` header. Nginx drops headers with underscores by default. The Docker
+image allows them; if you run your own Nginx, also as a reverse proxy, add this to its `http` or
+`server` block:
+
+```nginx
+underscores_in_headers on;
+```
+
 ## First login
 
 - **Local:** open `http://localhost:4567` and sign in with `admin@example.com` / `admin@example.com` (after seeding).
