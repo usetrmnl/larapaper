@@ -2,7 +2,7 @@
 export default defineConfig({
   title: 'LaraPaper',
   url: 'https://usetrmnl.github.io/larapaper',
-  base: process.env.DOCMD_BASE ?? '/larapaper/',
+  base: '/larapaper/',
 
   logo: {
     light: 'assets/images/logo-light.svg',
