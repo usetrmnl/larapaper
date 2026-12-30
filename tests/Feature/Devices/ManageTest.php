@@ -553,3 +553,58 @@ test('user cannot queue a firmware update for another users device', function ()
 
     expect($device->fresh()->update_firmware_id)->toBeNull();
 });
+
+test('re-pairing a device issues a new api key and permits auto join', function (): void {
+    $user = User::factory()->create();
+    $device = Device::factory()->create([
+        'user_id' => $user->id,
+        'api_key' => 'previous-api-key',
+        'last_refreshed_at' => now(),
+    ]);
+    $this->actingAs($user);
+
+    Livewire::test('devices.manage')
+        ->call('repairDevice', $device->id)
+        ->assertHasNoErrors()
+        ->assertDispatched('device-auto-join-changed');
+
+    $newApiKey = $device->fresh()->api_key;
+
+    expect($newApiKey)->not->toBe('previous-api-key')
+        ->and(mb_strlen($newApiKey))->toBe(22)
+        ->and($user->fresh()->hasActiveAutoJoin())->toBeTrue();
+
+    $this->withHeaders(['id' => $device->mac_address])
+        ->get('/api/setup')
+        ->assertOk()
+        ->assertJson(['api_key' => $newApiKey]);
+});
+
+test('user cannot re-pair another users device', function (): void {
+    $user = User::factory()->create();
+    $owner = User::factory()->create();
+    $device = Device::factory()->create([
+        'user_id' => $owner->id,
+        'api_key' => 'owner-api-key',
+    ]);
+    $this->actingAs($user);
+
+    Livewire::test('devices.manage')
+        ->call('repairDevice', $device->id)
+        ->assertNotFound();
+
+    expect($device->fresh()->api_key)->toBe('owner-api-key')
+        ->and($user->fresh()->hasActiveAutoJoin())->toBeFalse();
+});
+
+test('device management page offers re-pairing with soft reset instructions', function (): void {
+    $user = User::factory()->create();
+    Device::factory()->create(['user_id' => $user->id]);
+
+    $this->actingAs($user)
+        ->get('/devices')
+        ->assertOk()
+        ->assertSee('Re-Pair Device')
+        ->assertSee('https://help.trmnl.com/en/articles/12407673-troubleshooting-an-unresponsive-device', false)
+        ->assertSee('Auto-Join');
+});

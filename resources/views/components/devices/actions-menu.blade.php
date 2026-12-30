@@ -30,6 +30,12 @@
             <flux:menu.item icon="link">Mirror URL</flux:menu.item>
         </flux:modal.trigger>
 
+        <flux:menu.separator />
+
+        <flux:modal.trigger name="repair-device-{{ $device->id }}">
+            <flux:menu.item icon="arrow-path-rounded-square" variant="danger">Re-Pair Device …</flux:menu.item>
+        </flux:modal.trigger>
+
         {{ $slot }}
     </flux:menu>
 </flux:dropdown>

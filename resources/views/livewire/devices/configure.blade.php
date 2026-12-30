@@ -452,7 +452,6 @@ new class extends Component
                         </flux:modal.trigger>
 
                         <x-devices.actions-menu :device="$device" show-pause>
-                            <flux:menu.separator />
                             <flux:modal.trigger name="delete-device">
                                 <flux:menu.item icon="trash" variant="danger">Delete Device</flux:menu.item>
                             </flux:modal.trigger>

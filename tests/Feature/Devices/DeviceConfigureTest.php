@@ -567,3 +567,14 @@ test('configure update stores and clears the cloud proxy api key', function (): 
 
     expect($device->fresh()->proxy_cloud_api_key)->toBeNull();
 });
+
+test('configure view offers re-pairing the device', function (): void {
+    $user = User::factory()->create();
+    $device = Device::factory()->create(['user_id' => $user->id]);
+
+    actingAs($user)
+        ->get(route('devices.configure', $device))
+        ->assertOk()
+        ->assertSee('Re-Pair Device')
+        ->assertSee('Soft Reset');
+});

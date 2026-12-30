@@ -7,6 +7,7 @@ use App\Jobs\FirmwareDownloadJob;
 use App\Jobs\FirmwarePollJob;
 use App\Models\Device;
 use App\Models\Firmware;
+use App\Models\User;
 use Carbon\Carbon;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
@@ -98,6 +99,26 @@ trait ManagesDeviceActions
         Flux::modal('unpause-device-'.$deviceId)->close();
         $this->refreshDisplayedDevice($device);
         Flux::toast(variant: 'success', text: 'Pause cleared. Wake your device manually to resume.');
+    }
+
+    /**
+     * Issue a new API key and open the Auto-Join window, so the device can run
+     * setup again after a soft reset and receive the new key.
+     */
+    public function repairDevice(int $deviceId): void
+    {
+        $device = $this->findOwnedDevice($deviceId);
+        $device->update(['api_key' => Device::generateApiKey()]);
+
+        auth()->user()->enableAutoJoin();
+        $this->dispatch('device-auto-join-changed');
+
+        Flux::modal('repair-device-'.$deviceId)->close();
+        $this->refreshDisplayedDevice($device);
+        Flux::toast(
+            variant: 'success',
+            text: 'New API key generated. Auto-Join is permitted for '.User::AUTO_JOIN_WINDOW_MINUTES.' minutes. Soft reset the device and pair it again.',
+        );
     }
 
     public function prepareFirmwareUpdate(int $deviceId): void

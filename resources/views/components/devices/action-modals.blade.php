@@ -186,3 +186,46 @@
         <flux:input label="Mirror URL" value="{{ $mirrorUrl }}" readonly copyable />
     </div>
 </flux:modal>
+
+<flux:modal name="repair-device-{{ $device->id }}" class="md:w-[28rem]">
+    <div class="space-y-6">
+        <div>
+            <flux:heading size="lg">Re-Pair {{ $device->name }}?</flux:heading>
+            <flux:subheading>Give this device a new API key and pair it with this server again.</flux:subheading>
+        </div>
+
+        <flux:callout variant="danger" icon="exclamation-triangle">
+            <flux:callout.heading>The current API key stops working</flux:callout.heading>
+            <flux:callout.text> The device will not show new screens until it has been re-paired. </flux:callout.text>
+        </flux:callout>
+
+        <ol class="list-decimal space-y-2 ps-5 text-sm text-zinc-600 dark:text-zinc-300">
+            <li>
+                Confirm below. This generates a new API key and enables
+                <span class="font-semibold">Auto-Join</span>
+                for {{ \App\Models\User::AUTO_JOIN_WINDOW_MINUTES }} minutes.
+            </li>
+            <li>
+                Perform a <span class="font-semibold">Soft Reset</span> on the device, as described in
+                <flux:link
+                    href="https://help.trmnl.com/en/articles/12407673-troubleshooting-an-unresponsive-device"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Troubleshooting an unresponsive device</flux:link
+                >.
+            </li>
+            <li>
+                Connect the device to your WiFi and to this server again. While Auto-Join is permitted, it receives the
+                new API key during setup.
+            </li>
+        </ol>
+
+        <div class="flex gap-2">
+            <flux:spacer />
+            <flux:modal.close>
+                <flux:button variant="ghost">Cancel</flux:button>
+            </flux:modal.close>
+            <flux:button wire:click="repairDevice({{ $device->id }})" variant="danger">Re-Pair device</flux:button>
+        </div>
+    </div>
+</flux:modal>
