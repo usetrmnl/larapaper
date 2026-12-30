@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\DuplicatePlaylist;
+use App\Actions\SortPlaylist;
 use App\Actions\SortPlaylistItem;
 use App\Enums\TextScaleLevel;
 use App\Models\Playlist;
@@ -45,6 +46,21 @@ new class extends Component
     {
         abort_unless(auth()->user()->devices->contains($playlist->device), 403);
         $playlist->update(['is_active' => ! $playlist->is_active]);
+        $this->devices = auth()->user()->devices()->with(['playlists.items.plugin'])->get();
+    }
+
+    public function sortPlaylist(mixed $id, mixed $position): void
+    {
+        $validated = validator([
+            'id' => $id,
+            'position' => $position,
+        ], [
+            'id' => ['required', 'integer', 'min:1'],
+            'position' => ['required', 'integer', 'min:0'],
+        ])->validate();
+
+        app(SortPlaylist::class)->handle((int) $validated['id'], (int) $validated['position'], auth()->user());
+
         $this->devices = auth()->user()->devices()->with(['playlists.items.plugin'])->get();
     }
 
@@ -296,12 +312,33 @@ new class extends Component
                             </flux:tooltip>
                         </div>
 
-                        <div class="flex flex-col gap-4">
-                            @foreach ($device->playlists as $playlist)
-                                <flux:card body="divided" wire:key="playlist-{{ $playlist->id }}">
+                        <div
+                            class="flex flex-col gap-4"
+                            wire:sort="sortPlaylist"
+                            wire:sort:config="({ draggable: '[data-sort-playlist]', handle: '[data-playlist-sort-handle]' })"
+                        >
+                            @foreach ($device->playlists->sortBy([['order', 'asc'], ['id', 'asc']]) as $playlist)
+                                <flux:card
+                                    body="divided"
+                                    wire:key="playlist-{{ $playlist->id }}"
+                                    data-sort-playlist
+                                    wire:sort:item="{{ $playlist->id }}"
+                                >
                                     <flux:card.header class="items-start sm:items-center">
                                         <flux:card.heading>
                                             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                                                <div
+                                                    wire:sort:handle
+                                                    data-playlist-sort-handle
+                                                    class="flex cursor-grab touch-none justify-center text-zinc-400 active:cursor-grabbing dark:text-zinc-500"
+                                                    title="Drag to reorder playlist"
+                                                >
+                                                    <flux:icon
+                                                        name="bars-3"
+                                                        variant="mini"
+                                                        class="size-5"
+                                                    />
+                                                </div>
                                                 <flux:switch
                                                     wire:model.live="playlist.is_active"
                                                     wire:click="togglePlaylistActive({{ $playlist->id }})"

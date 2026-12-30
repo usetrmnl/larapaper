@@ -20,7 +20,15 @@ class Playlist extends Model
         'active_from' => 'datetime:H:i',
         'active_until' => 'datetime:H:i',
         'refresh_time' => 'integer',
+        'order' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Playlist $playlist): void {
+            $playlist->order = (static::query()->where('device_id', $playlist->device_id)->max('order') ?? -1) + 1;
+        });
+    }
 
     /**
      * @return BelongsTo<Device, $this>
